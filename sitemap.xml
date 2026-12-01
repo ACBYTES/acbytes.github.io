@@ -4,21 +4,70 @@
 
 	<url>
 		<loc>https://www.acbytes.com/</loc>
-		<lastmod>2025-08-31</lastmod>
+		<lastmod>2026-12-01</lastmod>
 		<changefreq>always</changefreq>
 		<priority>1.0</priority>
 	</url>
 
 	<url>
 		<loc>https://www.acbytes.com/projects</loc>
-		<lastmod>2025-08-31</lastmod>
+		<lastmod>2026-12-01</lastmod>
 		<changefreq>daily</changefreq>
 		<priority>0.9</priority>
 	</url>
 
 	<url>
 		<loc>https://www.acbytes.com/contact</loc>
-		<lastmod>2025-08-31</lastmod>
+		<lastmod>2026-12-01</lastmod>
+		<changefreq>monthly</changefreq>
+		<priority>0.8</priority>
+	</url>
+
+	<url>
+		<loc>https://www.acbytes.com/projects/paragon-professionals/</loc>
+		<lastmod>2026-12-01</lastmod>
+		<changefreq>monthly</changefreq>
+		<priority>0.7</priority>
+	</url>
+
+	<url>
+		<loc>https://www.acbytes.com/projects/moneyex/</loc>
+		<lastmod>2026-12-01</lastmod>
+		<changefreq>monthly</changefreq>
+		<priority>0.7</priority>
+	</url>
+
+	<url>
+		<loc>https://www.acbytes.com/projects/admin-assistance/</loc>
+		<lastmod>2026-12-01</lastmod>
+		<changefreq>monthly</changefreq>
+		<priority>0.7</priority>
+	</url>
+
+	<url>
+		<loc>https://www.acbytes.com/projects/student-career-reports/</loc>
+		<lastmod>2026-12-01</lastmod>
+		<changefreq>monthly</changefreq>
+		<priority>0.7</priority>
+	</url>
+
+	<url>
+		<loc>https://www.acbytes.com/projects/interactive-textbooks/</loc>
+		<lastmod>2026-12-01</lastmod>
+		<changefreq>monthly</changefreq>
+		<priority>0.7</priority>
+	</url>
+
+	<url>
+		<loc>https://www.acbytes.com/projects/onboarding-assistant/</loc>
+		<lastmod>2026-12-01</lastmod>
+		<changefreq>monthly</changefreq>
+		<priority>0.7</priority>
+	</url>
+
+	<url>
+		<loc>https://www.acbytes.com/projects/attarteam/</loc>
+		<lastmod>2026-12-01</lastmod>
 		<changefreq>monthly</changefreq>
 		<priority>0.8</priority>
 	</url>
