@@ -1,163 +1,85 @@
-"use client"
+import { Container } from "@/components/shared/container"
+import { ScrollScene } from "@/components/shared/scroll-scene"
+import { SectionHeading } from "@/components/shared/section-heading"
+import { Reveal } from "@/components/shared/reveal"
+import { scrubRange } from "@/lib/css-vars"
 
-import { useEffect, useState } from "react"
-import { Card, CardContent } from "@/components/ui/card"
-import { Users, Award, Clock, Briefcase } from "lucide-react"
+const steps = [
+  {
+    title: "We learn your business",
+    body: "We spend time inside your day-to-day, watching how work really moves and listening to the people who do it.",
+  },
+  {
+    title: "We find what is worth changing",
+    body: "Together we look at each task and decide where software will make a difference, and where it would not.",
+  },
+  {
+    title: "We build it with you",
+    body: "You see working versions early. Your team's feedback shapes them, so the result fits from the first day.",
+  },
+  {
+    title: "We stay until it sticks",
+    body: "We roll it out, train your people and keep improving it as your business changes.",
+  },
+]
 
+const principles = [
+  {
+    title: "Plain language, always",
+    body: "We turn what your team tells us into software, and explain every decision in terms of your business.",
+  },
+  {
+    title: "Made for the people using it",
+    body: "Our solutions are designed for staff who are not technical, and refined with their feedback.",
+  },
+  {
+    title: "In your hands, not ours",
+    body: "We build in the controls your team needs to adjust content, roles and rules without calling a developer.",
+  },
+]
+
+/** How an engagement works, and what it is like to work with ACBYTES. */
 export function AboutSection() {
-  const [yearsInBusiness, setYearsInBusiness] = useState(0)
-
-  useEffect(() => {
-    // Calculate years since company founding (let's say 2018)
-    const foundingYear = 2020
-    const currentYear = new Date().getFullYear()
-    const years = currentYear - foundingYear
-
-    // Animate the counter
-    let current = 0
-    const increment = years / 50
-    const timer = setInterval(() => {
-      current += increment
-      if (current >= years) {
-        setYearsInBusiness(years)
-        clearInterval(timer)
-      } else {
-        setYearsInBusiness(Math.floor(current))
-      }
-    }, 50)
-
-    return () => clearInterval(timer)
-  }, [])
-
-  const stats = [
-    // {
-    //   icon: Briefcase,
-    //   value: "100+",
-    //   label: "Companies Automated",
-    //   description: "Successfully transformed operations",
-    // },
-    {
-      icon: Clock,
-      value: "10+",
-      label: "Hours Saved Daily",
-      description: "On average across all our client companies",
-    },
-    {
-      icon: Award,
-      value: "70%",
-      label: "Average Reduction",
-      description: "In manual workload",
-    },
-    {
-      icon: Users,
-      value: `${yearsInBusiness}+`,
-      label: "Years Experience",
-      description: "In automation solutions",
-    },
-  ]
-
   return (
-    <section className="py-24 px-4 sm:px-6 lg:px-8 bg-gray-900/30">
-      <div className="max-w-7xl mx-auto">
-        <div className="text-center space-y-4 mb-16">
-          <h2 className="text-3xl md:text-5xl font-bold">
-            Why Companies <span className="gradient-text">Trust Us</span>
-          </h2>
-          <p className="text-xl text-gray-400 max-w-3xl mx-auto">
-            We don't just build software – we immerse ourselves in your operations, spending time in your back offices
-            to understand every process before creating solutions.
-          </p>
-        </div>
+    <section id="about" className="relative bg-mist py-24 text-navy sm:py-32">
+      <Container>
+        <SectionHeading tone="light" title="We start in your office, not in our code." accent={["your", "office"]}>
+          Good software comes from understanding the work first. Here is what an engagement looks like.
+        </SectionHeading>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-16">
-          {stats.map((stat, index) => (
-            <Card key={index} className="bg-gray-900/50 border-gray-800 text-center">
-              <CardContent className="p-6">
-                <div className="mx-auto p-3 rounded-full bg-primary/20 w-fit mb-4">
-                  <stat.icon className="h-8 w-8 text-primary" />
+        <ScrollScene track="view" className="relative mt-16 lg:mt-24">
+          <span aria-hidden="true" className="absolute bottom-0 left-[0.6875rem] top-2 w-0.5 bg-rule lg:bottom-auto lg:left-0 lg:right-0 lg:top-[0.6875rem] lg:h-0.5 lg:w-auto">
+            <span className="scrub scrub-y block size-full bg-cyan lg:scrub-x" style={scrubRange(0.1, 0.95)} />
+          </span>
+          <ol className="grid gap-12 lg:grid-cols-4 lg:gap-10">
+            {steps.map((step, i) => (
+              <li key={step.title} className="relative pl-12 lg:pl-0 lg:pt-14">
+                <span aria-hidden="true" className="absolute left-0 top-0 grid size-6 place-items-center rounded-full border-[5px] border-rule bg-mist">
+                  <span
+                    className="scrub scrub-pop absolute -inset-[5px] rounded-full border-[5px] border-cyan"
+                    style={scrubRange(0.08 + i * 0.25, 0.16 + i * 0.25)}
+                  />
+                </span>
+                <div className="scrub scrub-rise" style={scrubRange(0.06 + i * 0.2, 0.22 + i * 0.2)}>
+                  <h3 className="text-[1.375rem] font-semibold leading-snug">{step.title}</h3>
+                  <p className="mt-3 max-w-sm leading-relaxed text-slate">{step.body}</p>
                 </div>
-                <h3 className="text-3xl font-bold text-primary mb-2">{stat.value}</h3>
-                <h4 className="text-lg font-semibold mb-2">{stat.label}</h4>
-                <p className="text-gray-400 text-sm">{stat.description}</p>
-              </CardContent>
-            </Card>
+              </li>
+            ))}
+          </ol>
+        </ScrollScene>
+
+        <div className="mt-24 grid gap-px overflow-hidden rounded-panel bg-rule shadow-card lg:mt-32 lg:grid-cols-3">
+          {principles.map((principle, i) => (
+            <div key={principle.title} className="bg-white p-8 sm:p-10">
+              <Reveal index={i}>
+                <h3 className="text-xl font-semibold">{principle.title}</h3>
+                <p className="mt-3 leading-relaxed text-slate">{principle.body}</p>
+              </Reveal>
+            </div>
           ))}
         </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-          <div className="space-y-6">
-            <h3 className="text-2xl md:text-3xl font-bold">Our Proven Methodology</h3>
-            <div className="space-y-4">
-              <div className="flex items-start space-x-4">
-                <div className="flex-shrink-0 w-8 h-8 bg-primary rounded-full flex items-center justify-center text-black font-bold">
-                  1
-                </div>
-                <div>
-                  <h4 className="font-semibold text-lg">Deep Analysis</h4>
-                  <p className="text-gray-400">
-                    We spend weeks in your back office, observing and documenting every manual process.
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-start space-x-4">
-                <div className="flex-shrink-0 w-8 h-8 bg-primary rounded-full flex items-center justify-center text-black font-bold">
-                  2
-                </div>
-                <div>
-                  <h4 className="font-semibold text-lg">Technical Assessment</h4>
-                  <p className="text-gray-400">
-                    Our engineers evaluate each task from a technical perspective to identify automation opportunities.
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-start space-x-4">
-                <div className="flex-shrink-0 w-8 h-8 bg-primary rounded-full flex items-center justify-center text-black font-bold">
-                  3
-                </div>
-                <div>
-                  <h4 className="font-semibold text-lg">Custom Solutions</h4>
-                  <p className="text-gray-400">
-                    We develop tailored automation solutions using the latest technologies and AI.
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-start space-x-4">
-                <div className="flex-shrink-0 w-8 h-8 bg-primary rounded-full flex items-center justify-center text-black font-bold">
-                  4
-                </div>
-                <div>
-                  <h4 className="font-semibold text-lg">Implementation & Training</h4>
-                  <p className="text-gray-400">
-                    We implement the solutions and train your team to maximize efficiency gains.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="relative">
-            <div className="absolute inset-0 bg-gradient-to-r from-primary/20 to-transparent rounded-lg"></div>
-            <Card className="bg-gray-900/50 border-gray-800">
-              <CardContent className="p-8">
-                <blockquote className="text-lg italic text-gray-300 mb-4">
-                  "Working with ACBYTES has completely changed the way we operate. They've helped us cut out a lot of the repetitive tasks, 
-                  which means our team can now focus on more important, strategic work. We're saving more than 10 hours a day across the board, 
-                  and it’s made a huge difference."
-                </blockquote>
-                {/* <div className="flex items-center space-x-4">
-                  <div className="w-12 h-12 bg-primary/20 rounded-full flex items-center justify-center">
-                    <Users className="h-6 w-6 text-primary" />
-                  </div>
-                  <div>
-                    <p className="font-semibold">BFC Inc.</p>
-                    <p className="text-gray-400 text-sm">A Financial Services Company</p>
-                  </div>
-                </div> */}
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-      </div>
+      </Container>
     </section>
   )
 }

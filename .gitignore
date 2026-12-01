@@ -27,3 +27,7 @@ yarn-error.log*
 next-env.d.ts
 
 .vs
+
+REDESIGN_RESOURCES
+
+CLAUDE.md

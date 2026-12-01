@@ -2,78 +2,232 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ==========================================================================
+   ACBYTES design tokens. Single source of truth.
+   Everything below the three brand colours is derived from them.
+   ========================================================================== */
 @layer base {
   :root {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 84% 4.9%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
-    --radius: 0.5rem;
-  }
-}
+    /* Brand (RGB channels) */
+    --brand-navy: 0 4 60; /* #00043C */
+    --brand-cyan: 2 177 205; /* #02B1CD */
+    --brand-white: 255 255 255; /* #FFFFFF */
 
-@layer base {
+    /* Derived navies */
+    --navy-deep: 0 2 38;
+    --navy-raised: 9 15 84;
+    --navy-line: 38 46 122;
+
+    /* Derived cyans */
+    --cyan-bright: 92 215 235; /* small accents on navy */
+    --cyan-ink: 0 106 126; /* accessible cyan text on white (5.9:1) */
+    --cyan-tint: 222 244 249;
+
+    /* Derived neutrals */
+    --mist: 241 247 251; /* light section surface */
+    --haze: 184 192 226; /* secondary text on navy */
+    --slate: 70 77 117; /* secondary text on white */
+    --rule: 212 222 236; /* hairlines on white */
+
+    /* Motion */
+    --ease-brand: cubic-bezier(0.22, 0.8, 0.2, 1);
+    --reveal-duration: 900ms;
+
+    /* shadcn/ui semantic tokens (HSL), mapped to the brand */
+    --background: 236 100% 11.8%;
+    --foreground: 0 0% 100%;
+    --card: 235 81% 18%;
+    --card-foreground: 0 0% 100%;
+    --popover: 235 81% 18%;
+    --popover-foreground: 0 0% 100%;
+    --primary-foreground: 236 100% 11.8%;
+    --secondary: 235 60% 24%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 235 60% 24%;
+    --muted-foreground: 229 42% 80%;
+    --accent: 235 60% 24%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 70% 45%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 234 52% 31%;
+    --input: 234 52% 31%;
+    --ring: 188 98% 41%;
+    --radius: 0.75rem;
+  }
+
   * {
     @apply border-border;
   }
+
+  html {
+    scroll-padding-top: 6rem;
+  }
+
+  html[data-motion="on"] {
+    scroll-behavior: smooth;
+  }
+
   body {
-    @apply bg-background text-foreground;
+    @apply bg-navy font-sans text-white antialiased;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background: rgb(var(--brand-cyan));
+    color: rgb(var(--brand-navy));
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--brand-cyan));
+    outline-offset: 3px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
   }
 }
 
-.network-bg {
-  background: radial-gradient(circle at 20% 50%, rgba(0, 182, 205, 0.1) 0%, transparent 50%),
-    radial-gradient(circle at 80% 20%, rgba(0, 182, 205, 0.1) 0%, transparent 50%),
-    radial-gradient(circle at 40% 80%, rgba(0, 182, 205, 0.05) 0%, transparent 50%);
-}
-
-.glass-nav {
-  backdrop-filter: blur(12px);
-  background: rgba(9, 9, 11, 0.8);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.gradient-text {
-  background: linear-gradient(135deg, #00b6cd 0%, #ffffff 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-@media screen and (max-width: 768px) {
-  .project-tdd-div {
-    height: 20%;
-    overflow-y: scroll;
-    overflow-x: hidden;
+/* ==========================================================================
+   Motion primitives.
+   Without html[data-motion="on"] (no JS, or reduced motion) every primitive
+   rests in its finished state, so no content depends on animation.
+   ========================================================================== */
+@layer components {
+  /* --- One-shot reveals (components/shared/reveal.tsx) -------------------- */
+  html[data-motion="on"] .reveal:not([data-visible]) {
+    opacity: 0;
+    transform: translate3d(0, 2.25rem, 0);
+  }
+  html[data-motion="on"] .reveal {
+    transition:
+      opacity var(--reveal-duration) var(--ease-brand),
+      transform var(--reveal-duration) var(--ease-brand);
+    transition-delay: calc(var(--i, 0) * 90ms);
   }
 
-  .project-ti-div {
-    overflow-y: scroll;
-    overflow-x: hidden;
+  /* --- Word-by-word headline rise ----------------------------------------- */
+  .word {
+    display: inline-block;
+  }
+  html[data-motion="on"] .words-rise .word {
+    transition:
+      opacity 700ms var(--ease-brand),
+      transform 900ms var(--ease-brand);
+    transition-delay: calc(var(--i, 0) * 60ms);
+  }
+  html[data-motion="on"] .words-rise:not([data-visible]) .word {
+    opacity: 0;
+    transform: translate3d(0, 0.55em, 0) rotate(2deg);
   }
 
-  div[role="dialog"] {
-    overflow: hidden;
+  /* --- On-load entrance (hero) -------------------------------------------- */
+  html[data-motion="on"] .enter {
+    animation: enter 1s var(--ease-brand) both;
+    animation-delay: calc(var(--i, 0) * 70ms + var(--wait, 0ms));
+  }
+  html[data-motion="on"] .enter-draw {
+    animation: enter-draw 1.6s var(--ease-brand) both;
+    animation-delay: calc(var(--i, 0) * 70ms + var(--wait, 0ms));
   }
 
-  .diag-scr-area {
-    height: fit-content !important;
-    overflow: hidden;
-    overflow-y: scroll;
+  /* --- Scroll-scrubbed elements -------------------------------------------
+     A ScrollScene ancestor publishes --p (0 to 1). Each .scrub element maps
+     the slice --from..--to onto its own --t. */
+  .scrub {
+    --t: 1;
+  }
+  html[data-motion="on"] .scrub {
+    --t: clamp(0, calc((var(--p, 0) - var(--from, 0)) / (var(--to, 1) - var(--from, 0))), 1);
+  }
+  .scrub-fade {
+    opacity: var(--t);
+  }
+  .scrub-rise {
+    opacity: var(--t);
+    transform: translate3d(0, calc((1 - var(--t)) * var(--rise, 2.5rem)), 0);
+  }
+  .scrub-dim {
+    opacity: calc(0.16 + 0.84 * var(--t));
+  }
+  .scrub-pop {
+    opacity: var(--t);
+    transform: scale(calc(0.6 + 0.4 * var(--t)));
+  }
+  .scrub-x {
+    transform: scaleX(var(--t));
+    transform-origin: left;
+  }
+  .scrub-y {
+    transform: scaleY(var(--t));
+    transform-origin: top;
+  }
+  /* SVG strokes using pathLength="1" */
+  .scrub-draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: calc(1 - var(--t));
+    opacity: calc(var(--t) * 40);
+  }
+  /* A short highlight that travels along a path as the visitor scrolls */
+  .scrub-pulse {
+    stroke-dasharray: 0.14 2;
+    stroke-dashoffset: calc(0.14 - var(--t) * 1.28);
+    opacity: 0;
+  }
+  html[data-motion="on"] .scrub-pulse {
+    opacity: 1;
+  }
+
+  /* --- Illustration pieces: assemble when their panel becomes active --------- */
+  html[data-motion="on"] .ill {
+    opacity: 0;
+    transform: translate3d(0, 1rem, 0);
+    transition:
+      opacity 500ms var(--ease-brand),
+      transform 700ms var(--ease-brand);
+    transition-delay: calc(var(--i, 0) * 80ms + 120ms);
+  }
+  html[data-motion="on"] :is([data-active="true"], [data-visible]) .ill {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* --- Static circuit texture --------------------------------------------- */
+  .glow-navy {
+    background:
+      radial-gradient(60% 55% at 78% 48%, rgb(var(--brand-cyan) / 0.2), transparent 70%),
+      radial-gradient(50% 45% at 8% 100%, rgb(var(--navy-line) / 0.65), transparent 72%),
+      rgb(var(--brand-navy));
+  }
+}
+
+@media (min-width: 1024px) and (min-height: 600px) {
+  /* Text that occupies one slice of a pinned scene, then hands over. */
+  html[data-motion="on"] .scrub-window {
+    --in: clamp(0, calc((var(--p, 0) - var(--from, 0)) / 0.06), 1);
+    --out: clamp(0, calc((var(--to, 1) - var(--p, 0)) / 0.06), 1);
+    opacity: min(var(--in), var(--out));
+    transform: translate3d(0, calc((1 - var(--in)) * 2.5rem - (1 - var(--out)) * 2.5rem), 0);
+  }
+  html[data-motion="on"] .scrub-window[data-edge="start"] {
+    --in: 1;
+  }
+  html[data-motion="on"] .scrub-window[data-edge="end"] {
+    --out: 1;
+  }
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 1.75rem, 0);
+  }
+}
+
+@keyframes enter-draw {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 0;
   }
 }

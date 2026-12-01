@@ -1,251 +1,135 @@
 "use client"
 
-import { Suspense } from "react"
+import { Suspense, useState } from "react"
 import { useSearchParams } from "next/navigation"
-import { Navbar } from "@/components/navbar"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Check, Copy } from "lucide-react"
+import { Container } from "@/components/shared/container"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Copy, Mail, DollarSign, FileText, User, CheckCircle, AlertCircle } from "lucide-react"
-import { useState } from "react"
+import { cssVars } from "@/lib/css-vars"
+import { site } from "@/lib/site"
 
-function PaymentContent() {
-  const searchParams = useSearchParams()
-  const [copiedField, setCopiedField] = useState<string | null>(null)
+const DEFAULT_RECEIVER = "etransfer@acbytes.com"
 
-  // Get parameters from URL
-  const amount = searchParams.get("amount") || "0.00"
-  const receiver = searchParams.get("receiver") || "etransfer@acbytes.com"
-  const invoiceNumber = searchParams.get("invoice") || "INV-001"
-  const description = searchParams.get("description") || "Automation Services"
+/** Only ACBYTES addresses are ever shown, so an edited link cannot redirect a payment. */
+function trustedReceiver(value: string | null) {
+  const receiver = value?.trim() ?? ""
+  return /^[a-z0-9._%+-]+@acbytes\.com$/i.test(receiver) ? receiver : DEFAULT_RECEIVER
+}
 
-  const copyToClipboard = async (text: string, field: string) => {
+function formatAmount(amount: string) {
+  const value = Number.parseFloat(amount)
+  return Number.isNaN(value)
+    ? "$0.00"
+    : `$${value.toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+}
+
+const steps = [
+  { title: "Log into your online banking", body: "Use your bank's website or mobile app." },
+  { title: "Choose Interac e-Transfer", body: "Find the e-Transfer or money transfer section." },
+  { title: "Enter the payment details", body: "Use the exact amount and recipient email shown here." },
+  { title: "Add the message", body: "Include the invoice number and description." },
+  { title: "Send the transfer", body: "Review the details, then confirm." },
+]
+
+const notes = [
+  "No security question is required. We use auto-deposit.",
+  "Payment will be processed within 1-2 business days.",
+  "You'll receive a confirmation email once received.",
+  "Keep your e-Transfer confirmation for your records.",
+]
+
+function DetailRow({ label, value, copyLabel }: { label: string; value: string; copyLabel: string }) {
+  const [copied, setCopied] = useState(false)
+
+  const copy = async () => {
     try {
-      await navigator.clipboard.writeText(text)
-      setCopiedField(field)
-      setTimeout(() => setCopiedField(null), 2000)
-    } catch (err) {
-      console.error("Failed to copy text: ", err)
+      await navigator.clipboard.writeText(value)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch (error) {
+      console.error("Failed to copy text: ", error)
     }
   }
 
-  const formatAmount = (amount: string) => {
-    const num = Number.parseFloat(amount)
-    return isNaN(num)
-      ? "$0.00"
-      : `$${num.toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-  }
+  return (
+    <div className="flex items-center justify-between gap-4 border-t border-rule py-4">
+      <div className="min-w-0">
+        <dt className="text-sm text-slate">{label}</dt>
+        <dd className="mt-0.5 text-lg font-semibold [overflow-wrap:anywhere]">{value}</dd>
+      </div>
+      <Button variant="outlineLight" className="shrink-0" aria-label={copyLabel} onClick={copy}>
+        {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+        <span aria-live="polite" className="sr-only sm:not-sr-only">
+          {copied ? "Copied" : "Copy"}
+        </span>
+      </Button>
+    </div>
+  )
+}
+
+function PaymentContent() {
+  const searchParams = useSearchParams()
+  const amount = searchParams.get("amount") || "0.00"
+  const receiver = trustedReceiver(searchParams.get("receiver"))
+  const invoiceNumber = searchParams.get("invoice") || "INV-001"
+  const description = searchParams.get("description") || "Automation Services"
 
   return (
-    <div className="min-h-screen bg-black text-white">
-      <Navbar />
-
-      <div className="pt-24 pb-16 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-4xl mx-auto">
-          <div className="text-center space-y-4 mb-12">
-            <h1 className="text-4xl md:text-5xl font-bold">
-              Payment <span className="gradient-text">Instructions</span>
-            </h1>
-            <p className="text-xl text-gray-400 max-w-2xl mx-auto">
-              Please follow the instructions below to complete your payment via Interac e-Transfer
+    <section className="glow-navy">
+      <Container className="pb-24 pt-32 sm:pt-40">
+        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
+          <div className="enter min-w-0 rounded-panel bg-white p-6 text-navy shadow-float sm:p-10">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+              <h1 className="text-display-3 font-semibold">Invoice payment</h1>
+              <p className="break-words font-semibold text-cyan-ink">{invoiceNumber}</p>
+            </div>
+            <p className="mt-8 text-slate">Amount due</p>
+            <p className="mt-1 break-words text-display-1 font-semibold tabular-nums">{formatAmount(amount)}</p>
+            <p className="mt-3 text-slate">Payable by Interac e-Transfer</p>
+            <dl className="mt-8 border-b border-rule">
+              <DetailRow label="Send e-Transfer to" value={receiver} copyLabel="Copy e-Transfer address" />
+              <DetailRow label="Amount" value={amount} copyLabel="Copy amount" />
+              <DetailRow label="Invoice number" value={invoiceNumber} copyLabel="Copy invoice number" />
+              <DetailRow label="Description / message" value={description} copyLabel="Copy description" />
+            </dl>
+            <p className="mt-6 leading-relaxed text-slate">
+              Questions about this payment? Write to{" "}
+              <a href={`mailto:${site.email}`} className="font-semibold text-cyan-ink underline underline-offset-4">
+                {site.email}
+              </a>
+              .
             </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Payment Details Card */}
-            <Card className="bg-gray-900/50 border-gray-800">
-              <CardHeader>
-                <CardTitle className="text-2xl flex items-center">
-                  <DollarSign className="h-6 w-6 text-primary mr-2" />
-                  Payment Details
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                {/* Amount */}
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-400">Amount</label>
-                  <div className="flex items-center justify-between p-3 bg-gray-800 rounded-lg">
-                    <span className="text-2xl font-bold text-primary">{formatAmount(amount)}</span>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => copyToClipboard(amount, "amount")}
-                      className="text-gray-400 hover:text-primary"
-                    >
-                      {copiedField === "amount" ? <CheckCircle className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                    </Button>
-                  </div>
-                </div>
-
-                {/* Receiver Email */}
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-400">Send e-Transfer to</label>
-                  <div className="flex items-center justify-between p-3 bg-gray-800 rounded-lg">
-                    <div className="flex items-center">
-                      <Mail className="h-4 w-4 text-primary mr-2" />
-                      <span className="font-mono text-primary">{receiver}</span>
-                    </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => copyToClipboard(receiver, "receiver")}
-                      className="text-gray-400 hover:text-primary"
-                    >
-                      {copiedField === "receiver" ? <CheckCircle className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                    </Button>
-                  </div>
-                </div>
-
-                {/* Invoice Number */}
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-400">Invoice Number</label>
-                  <div className="flex items-center justify-between p-3 bg-gray-800 rounded-lg">
-                    <div className="flex items-center">
-                      <FileText className="h-4 w-4 text-primary mr-2" />
-                      <span className="font-mono">{invoiceNumber}</span>
-                    </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => copyToClipboard(invoiceNumber, "invoice")}
-                      className="text-gray-400 hover:text-primary"
-                    >
-                      {copiedField === "invoice" ? <CheckCircle className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                    </Button>
-                  </div>
-                </div>
-
-                {/* Description */}
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-400">Description/Message</label>
-                  <div className="flex items-center justify-between p-3 bg-gray-800 rounded-lg">
-                    <span className="text-gray-300">{description}</span>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => copyToClipboard(description, "description")}
-                      className="text-gray-400 hover:text-primary"
-                    >
-                      {copiedField === "description" ? (
-                        <CheckCircle className="h-4 w-4" />
-                      ) : (
-                        <Copy className="h-4 w-4" />
-                      )}
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Instructions Card */}
-            <Card className="bg-gray-900/50 border-gray-800">
-              <CardHeader>
-                <CardTitle className="text-2xl flex items-center">
-                  <User className="h-6 w-6 text-primary mr-2" />
-                  e-Transfer Instructions
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-4">
-                  <div className="flex items-start space-x-3">
-                    <div className="flex-shrink-0 w-6 h-6 bg-primary rounded-full flex items-center justify-center text-black font-bold text-sm">
-                      1
-                    </div>
-                    <div>
-                      <h4 className="font-semibold">Log into your online banking</h4>
-                      <p className="text-gray-400 text-sm">Access your bank's online platform or mobile app</p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start space-x-3">
-                    <div className="flex-shrink-0 w-6 h-6 bg-primary rounded-full flex items-center justify-center text-black font-bold text-sm">
-                      2
-                    </div>
-                    <div>
-                      <h4 className="font-semibold">Select Interac e-Transfer</h4>
-                      <p className="text-gray-400 text-sm">Navigate to the e-Transfer or money transfer section</p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start space-x-3">
-                    <div className="flex-shrink-0 w-6 h-6 bg-primary rounded-full flex items-center justify-center text-black font-bold text-sm">
-                      3
-                    </div>
-                    <div>
-                      <h4 className="font-semibold">Enter payment details</h4>
-                      <p className="text-gray-400 text-sm">Use the exact amount and recipient email shown above</p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start space-x-3">
-                    <div className="flex-shrink-0 w-6 h-6 bg-primary rounded-full flex items-center justify-center text-black font-bold text-sm">
-                      4
-                    </div>
-                    <div>
-                      <h4 className="font-semibold">Add message</h4>
-                      <p className="text-gray-400 text-sm">
-                        Include the invoice number and description in the message field
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start space-x-3">
-                    <div className="flex-shrink-0 w-6 h-6 bg-primary rounded-full flex items-center justify-center text-black font-bold text-sm">
-                      5
-                    </div>
-                    <div>
-                      <h4 className="font-semibold">Send the transfer</h4>
-                      <p className="text-gray-400 text-sm">Review and confirm the payment details before sending</p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-6 p-4 bg-primary/10 border border-primary/20 rounded-lg">
-                  <div className="flex items-start space-x-2">
-                    <AlertCircle className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
-                    <div>
-                      <h4 className="font-semibold text-primary">Important Notes</h4>
-                      <ul className="text-sm text-gray-300 mt-2 space-y-1">
-                        <li>• No security question required - we use auto-deposit</li>
-                        <li>• Payment will be processed within 1-2 business days</li>
-                        <li>• You'll receive a confirmation email once received</li>
-                        <li>• Keep your e-Transfer confirmation for records</li>
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+          <div className="lg:pt-6">
+            <h2 className="enter text-display-3 font-semibold" style={cssVars({ "--i": 3 })}>
+              How to pay
+            </h2>
+            <ol className="mt-8">
+              {steps.map((step, i) => (
+                <li
+                  key={step.title}
+                  className="enter relative pb-6 pl-10 before:absolute before:bottom-0 before:left-[0.4375rem] before:top-3 before:w-0.5 before:bg-cyan/40 last:before:hidden"
+                  style={cssVars({ "--i": 4 + i })}
+                >
+                  <span aria-hidden="true" className="absolute left-0 top-1.5 size-4 rounded-full border-4 border-cyan bg-navy" />
+                  <p className="font-semibold">{step.title}</p>
+                  <p className="mt-1 leading-relaxed text-haze">{step.body}</p>
+                </li>
+              ))}
+            </ol>
+            <div className="enter mt-4 border-t border-white/15 pt-6" style={cssVars({ "--i": 10 })}>
+              <h2 className="font-semibold">Good to know</h2>
+              <ul className="mt-3 space-y-2 leading-relaxed text-haze">
+                {notes.map((note) => (
+                  <li key={note}>{note}</li>
+                ))}
+              </ul>
+            </div>
           </div>
-
-          {/* Summary Card */}
-          <Card className="bg-gray-900/50 border-gray-800 mt-8">
-            <CardContent className="p-6">
-              <div className="text-center space-y-4">
-                <h3 className="text-xl font-semibold">Payment Summary</h3>
-                <div className="flex flex-wrap justify-center gap-4">
-                  <Badge variant="outline" className="border-primary/50 text-primary px-4 py-2">
-                    Amount: {formatAmount(amount)}
-                  </Badge>
-                  <Badge variant="outline" className="border-primary/50 text-primary px-4 py-2">
-                    Invoice: {invoiceNumber}
-                  </Badge>
-                  <Badge variant="outline" className="border-primary/50 text-primary px-4 py-2">
-                    Method: Interac e-Transfer
-                  </Badge>
-                </div>
-                <p className="text-gray-400 text-sm max-w-2xl mx-auto">
-                  If you have any questions about this payment or need assistance, please contact us at{" "}
-                  <a href="mailto:admin@acbytes.com" className="text-primary hover:underline">
-                    admin@acbytes.com
-                  </a>{" "}
-                </p>
-              </div>
-            </CardContent>
-          </Card>
         </div>
-      </div>
-    </div>
+      </Container>
+    </section>
   )
 }
 
@@ -253,11 +137,8 @@ export default function PaymentPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-black text-white flex items-center justify-center">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-            <p className="text-gray-400">Loading payment details...</p>
-          </div>
+        <div className="glow-navy grid min-h-svh place-items-center">
+          <p className="text-haze">Loading payment details...</p>
         </div>
       }
     >

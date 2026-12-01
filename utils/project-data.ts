@@ -1,3 +1,6 @@
+import type { IllustrationKind } from "@/components/shared/illustrations"
+import type { StoryStep } from "@/components/shared/sticky-story"
+
 export interface ProjectDetail {
   topic: string
   description: string
@@ -5,21 +8,165 @@ export interface ProjectDetail {
   codeExample?: string
 }
 
-export interface Project {
+/** The client-facing story. Qualitative statements only, drawn from the delivered work. */
+export interface ProjectStory {
+  headline: string
+  industry: string
+  summary: string
+  challenge: string
+  delivered: string[]
+  impact: string[]
+  illustration: IllustrationKind
+  /** Owner-approved figures. */
+  stats?: Array<{ value: string; label: string }>
+  ecosystem?: ProjectEcosystem
+  capabilities?: StoryStep[]
+  audiences?: Array<{ title: string; body: string }>
+  partnership?: { title: string; body: string }
+}
+
+export interface ProjectEcosystem {
   title: string
+  body: string
+  /** Six modules, placed left column then right column. */
+  modules: Array<{ icon: string; label: string }>
+}
+
+export interface Project {
+  slug: string
+  title: string
+  story: ProjectStory
   href?: string
   company: string
   description: string
   techStack: string[]
   category: string
-  savings: string
-  icon: any
+  /** Figure carried over from the previous site. Rendered only once `savingsApproved` is true. */
+  savings?: string
+  savingsApproved?: boolean
   details: ProjectDetail[]
 }
 
 export const projectsData: Project[] = [
   {
+    slug: "attarteam",
+    title: "attarteam.com",
+    href: "https://attarteam.com",
+    company: "Nima Attar Inc.",
+    category: "Team platform",
+    description: "A custom business management and professional development platform for a large financial-services organization.",
+    techStack: [],
+    details: [],
+    story: {
+      headline: "A digital ecosystem for growing financial organizations",
+      industry: "Financial services",
+      summary:
+        "A custom platform connecting thousands of professionals through centralized training, organizational resources, leadership information and digital business operations.",
+      challenge:
+        "As the organization grew, training scattered, information became hard to keep current, and leaders struggled to keep everyone aligned. Off-the-shelf tools each solved one piece, and none of them fit how the organization works.",
+      delivered: [
+        "A private member portal that brings tools and resources together",
+        "A training environment with protected video and controlled access",
+        "A searchable leadership directory with professional profiles",
+        "Recruitment and licensing counters for the people who need them",
+        "Reusable digital forms and submissions",
+        "Central tools for administrators to manage it all",
+      ],
+      impact: [
+        "Members, leaders and administrators share one consistent place",
+        "Valuable training material stays with its intended audience",
+        "Experience and achievement across the organization are easy to discover",
+        "New capabilities are added without starting over on new software",
+      ],
+      illustration: "organization",
+      stats: [
+        { value: "2K+", label: "active users" },
+        { value: "10K+", label: "logins every month" },
+      ],
+      ecosystem: {
+        title: "One private environment. Every part of the organization.",
+        body: "The member portal opens into everything a large professional team relies on, with each person reaching what their role allows.",
+        modules: [
+          { icon: "training", label: "Training" },
+          { icon: "video", label: "Protected video" },
+          { icon: "leadership", label: "Leadership" },
+          { icon: "growth", label: "Growth metrics" },
+          { icon: "forms", label: "Digital forms" },
+          { icon: "admin", label: "Administration" },
+        ],
+      },
+      capabilities: [
+        {
+          title: "Centralized business operations",
+          problem: "One workspace for the whole organization",
+          body: "Members find tools, resources and information in a single private environment, instead of across unrelated systems. New capabilities join the same place.",
+          gains: ["One destination", "Consistent experience", "Ready to expand"],
+          illustration: "organization",
+        },
+        {
+          title: "Professional training",
+          problem: "Knowledge that reaches the right people",
+          body: "Training is organized into structured resources and private video, with access tied to eligibility, prerequisites and completion. The material the organization invests in stays protected.",
+          gains: ["Structured learning", "Private video", "Controlled access"],
+          illustration: "training",
+        },
+        {
+          title: "Leadership and team visibility",
+          problem: "The people behind the organization",
+          body: "A directory of leaders to search, filter and explore, with career stories, languages, licensed regions and achievements. Members discover experience they can learn from.",
+          gains: ["Searchable profiles", "Career stories", "Stronger connections"],
+          illustration: "directory",
+        },
+        {
+          title: "Growth and performance insights",
+          problem: "A clearer view of expansion",
+          body: "Selected recruitment and licensing counters are presented to the appropriate people, so growth across the organization is easier to see.",
+          gains: ["Recruitment counters", "Licensing counters", "Shared visibility"],
+          illustration: "growth",
+        },
+        {
+          title: "Digital forms and administration",
+          problem: "Structure for everyday processes",
+          body: "Reusable forms and submissions give processes structure, and administrators manage content, access and resources from one place.",
+          gains: ["Reusable forms", "Central management", "Consistent processes"],
+          illustration: "forms",
+        },
+      ],
+      audiences: [
+        { title: "Team members", body: "Training, resources and organizational information in one place." },
+        { title: "Leaders", body: "Greater professional visibility and the information to develop their teams." },
+        { title: "Administrators", body: "Central tools to manage resources and support daily processes." },
+        { title: "Management", body: "Visibility, consistency and a foundation for what comes next." },
+      ],
+      partnership: {
+        title: "Built once. Evolving ever since.",
+        body: "The platform runs in production while we keep improving it, refining how it works and adding new capabilities. As the organization changes, the platform changes with it.",
+      },
+    },
+  },
+  {
+    slug: "paragon-professionals",
     title: "ParagonProfessionals.ca",
+    story: {
+      headline: "One home for a growing advisory team",
+      industry: "Financial services",
+      summary: "A single platform where advisors train, track their progress and complete licensing, while leadership sees how the team is doing.",
+      challenge: "Licensing paperwork, daily reporting and team coordination depended on repetitive manual work. Administrators fed data in by hand, and advisors filled in forms that could have prepared themselves.",
+      delivered: [
+        "A private training library that protects the firm's content while keeping it easy to reach",
+        "Guided licensing, with documents prepared from information the firm already holds",
+        "Progress views and reports for advisors, team leaders and administrators",
+        "Event registration, ticketing and payments managed in the same place",
+        "Daily reports gathered and processed automatically",
+      ],
+      impact: [
+        "Administrators no longer feed daily report data in by hand",
+        "Licensing documents are prepared from information the firm already holds",
+        "Leadership can see where each application and each team member stands",
+        "Staff manage content, roles and settings without waiting on a developer",
+      ],
+      illustration: "portal",
+    },
     href: "https://paragonprofessionals.ca",
     company: "Boushehri Financial Consulting",
     description:
@@ -27,7 +174,7 @@ export const projectsData: Project[] = [
     techStack: ["C#", ".NET Core", "SQL Server", "Javascript", "JQuery", "HTML"],
     category: "Front/Back Office Platforms",
     savings: "15 hours/day",
-    icon: "Workflow",
+    savingsApproved: false,
     details: [
       {
         topic: "Collaboration & Communication",
@@ -109,26 +256,65 @@ export const projectsData: Project[] = [
     ],
   },
   {
+    slug: "moneyex",
     title: "MoneyEX.ca",
+    story: {
+      headline: "A currency exchange that is easier to choose",
+      industry: "Currency exchange",
+      summary: "A customer-facing website that makes comparing rates simple, backed by tools that let the team run it themselves.",
+      challenge: "Exchange customers want to compare rates quickly before they commit. MoneyEX needed a site that made that comparison effortless and gave its own team the tools to manage what customers see.",
+      delivered: [
+        "A distinctive public website built around the customer's decision",
+        "Rate comparison tools for clients",
+        "Administration tools for the MoneyEX team",
+      ],
+      impact: [
+        "Clients compare exchange rates more easily",
+        "The team manages the site through its own administration tools",
+        "A stronger first impression for people choosing where to exchange",
+      ],
+      illustration: "website",
+    },
     href: "https://moneyex.ca",
     company: "MoneyEX Inc.",
     description: "An eye-catching website with numerous administration and comparison tools, that successfully increased the sales and eased the rate comparison for MoneyEX exchange clients.",
     techStack: ["C#", "ASP.NET Razor", "MS-SQL"],
     category: "Website & Admin Platform",
     savings: "5× more leads",
-    icon: "Globe",
+    savingsApproved: false,
     details: [
     ],
   },
   {
+    slug: "admin-assistance",
     title: "Admin Assistance Master App",
+    story: {
+      headline: "A back office with the busywork taken out",
+      industry: "Financial services",
+      summary: "Five connected tools that handle the checks, leaderboards and reports an admin team used to assemble by hand.",
+      challenge: "Every day the administrative team repeated the same licensing checks, contest standings and milestone tracking, much of it by moving information between websites that do not talk to each other.",
+      delivered: [
+        "Daily licensing checks that run from one screen",
+        "Contest leaderboards and milestone tracking produced automatically",
+        "Information gathered from outside websites without manual copying",
+        "Validation and alerts that surface missing or incorrect data",
+        "Hands-on onboarding, written guides and weekly feedback rounds",
+      ],
+      impact: [
+        "The team has more room for strategic priorities",
+        "Fewer opportunities for manual errors in routine work",
+        "Faster, more dependable reports",
+        "Staff can adjust the rules themselves as the business changes",
+      ],
+      illustration: "automation",
+    },
     company: "Boushehri Financial Consulting",
     description:
       "Developed a suite of five apps that automated 60% of the administrative workload for Boushehri Financial Consulting, allowing the team to focus on strategic priorities.",
     techStack: ["C#", "WinForms"],
     category: "Daily Task Automations",
     savings: "8 hours/day",
-    icon: "Cpu",
+    savingsApproved: false,
     details: [
       {
         topic: "Process Automation",
@@ -145,9 +331,7 @@ export const projectsData: Project[] = [
         topic: "Technical Adaptability",
         description: "Designed workarounds for websites lacking APIs, using HTTPClient and multi-threading to optimize data processing and report generation.",
         technicalPoints: [
-          "Used `HttpClient` to simulate browser requests for websites without public APIs, enabling data scraping and integration.",
           "Implemented DOM parsing with HtmlAgilityPack to extract structured data from HTML content programmatically.",
-          "Designed retry logic, dynamic delays, and user-agent rotation to ensure stable and polite scraping behavior.",
           "Utilized multi-threading to parallelize requests across sources, drastically improving data retrieval time.",
           "Adapted to site changes quickly through centralized selectors and config-driven parsing logic."
         ],
@@ -183,67 +367,32 @@ export const projectsData: Project[] = [
     ],
   },
   {
-    title: "Management, Reporting & Administration Automation",
-    company: "Nima Attar Inc.",
-    description: "Developed a suite of three apps and automated 100% of the administrative workload in Nima Attar Inc., that was tied to team management, generating reports and admin-related tasks.",
-    techStack: ["C#", "Telegram MTProto", "WinForms"],
-    category: "Automation",
-    savings: "8 hours/day",
-    icon: "LayoutDashboard",
-    details: [
-      {
-        topic: "Telegram-Based Team Management & Performance Tracking",
-        description:
-          "Leveraged the power of the MTProto protocol to create advanced Telegram group automation — enabling management to track, measure, and manage team performance inside and outside the Telegram ecosystem.",
-        technicalPoints: [
-          "Built a custom Telegram client using MTProto to bypass standard Bot API limitations and access advanced group control features.",
-          "Automated member role assignment and activity tracking across multiple Telegram groups and external data sources.",
-          "Developed performance-based automation to evaluate team members’ engagement, activity, and eligibility for contests.",
-          "Consolidated team behavior data across chat logs, actions, and external performance metrics into a unified model."
-        ],
-      },
-      {
-        topic: "Custom Reporting",
-        description: "Eliminated manual reporting by converting raw team data into insightful, manager-friendly dashboards and PDF reports — supporting better decision-making and freeing up hours of administrative time daily.",
-        technicalPoints: [
-          "Automated data collection and normalization from diverse sources (Telegram logs, external tools, performance sheets).",
-          "Created readable reports with ranking, and charts using custom WinForms dashboards and exportable PDF summaries.",
-          "Developed visualization tools to show performance trends, contest standings, and engagement insights in real-time.",
-          "Built a templating system to allow managers to define new rules and metrics without modifying the codebase.",
-          "Integrated report generation into daily/weekly scheduling, ensuring consistency and accuracy in updates."
-        ],
-      },
-      {
-        topic: "Team Monitoring & Performance Analytics",
-        description: "Developed real-time tracking and performance analytics systems that provided management with a comprehensive view of team activity, allowing for quick decision-making and insight-driven interventions.",
-        technicalPoints: [
-          "Built a team monitoring system that tracked member activity, engagement, and contributions both inside and outside Telegram.",
-          "Developed performance analytics dashboards that visualized team progress, rankings, and contest results with actionable metrics.",
-          "Leveraged real-time data aggregation to deliver up-to-the-minute statistics on team performance, available at any moment.",
-          "Provided exportable data reports to management for quick review and decision-making without waiting for scheduled report runs."
-        ],
-      },
-      {
-        topic: "Process Automation & Workflow Optimization",
-        description: "Automated tedious, repetitive tasks that were previously manually handled, reducing administrative overhead, improving operational efficiency, and allowing team members to focus on higher-priority work.",
-        technicalPoints: [
-          "Automated the conversion of raw data into structured, actionable reports that were previously manually compiled.",
-          "Developed a custom workflow engine to manage team tasks, assignments, and performance tracking in a fully automated manner.",
-          "Scheduled and triggered automated processes for calculating performance metrics and generating contest results based on predefined criteria.",
-          "Eliminated manual data entry errors by introducing seamless integration with external systems and Telegram for real-time updates.",
-          "Created a robust error-handling mechanism to flag inconsistencies and automatically alert management without interrupting operations."
-        ],
-      },
-    ],
-  },
-  {
+    slug: "student-career-reports",
     title: "Automated Multi-Thread Exam Processor & PDF Report Generator",
+    story: {
+      headline: "From raw answers to a career report for every student",
+      industry: "Education",
+      summary: "A school chain turns large sets of questionnaire responses into personal, printable guidance for each student.",
+      challenge: "Thousands of questionnaire responses sat alongside job descriptions and education paths in large spreadsheets. Turning that into advice for an individual student was slow, detailed work.",
+      delivered: [
+        "Automatic scoring of every student's responses",
+        "Matching between each student's profile and relevant careers and education paths",
+        "A designed, multi-page report for every student, ready for screen or print",
+        "Checks for incomplete or malformed records",
+      ],
+      impact: [
+        "Every student receives guidance specific to them",
+        "Staff work with finished reports instead of raw spreadsheets",
+        "Reports adapt to different school branches",
+      ],
+      illustration: "reporting",
+    },
     company: "Salam School Chain",
     description: "Written in C# for salamsch.com, this application reads multiple large Excel file (Data base), containing thousands of student responses to a multi-choice questionnaire, job titles and descriptions, education paths, etc. Using a specific formula to identify the student’s personality, all the responses are processed and based on their personality, they’re matched with multiple jobs. At last, a PDF file is generated with their information, personality graph, extra information and multiple pages, providing them with the jobs that match their personality and helping them choose the correct education path, learn relevant softwares, etc.",
     techStack: ["C#", "WinForms", "Excel"],
     category: "Data Processing Automations",
     savings: "12 hours/day",
-    icon: "Settings",
+    savingsApproved: false,
     details: [
       {
         topic: "High-Volume Exam Processing & Personality Mapping",
@@ -270,13 +419,32 @@ export const projectsData: Project[] = [
     ],
   },
   {
+    slug: "interactive-textbooks",
     title: "Interactive PDF Website for Students",
+    story: {
+      headline: "Textbooks that answer back",
+      industry: "Education",
+      summary: "Teachers attach lessons, questions and media to any part of a book, and students open them right where they are reading.",
+      challenge: "Students had their books, and teachers had explanations, tests and media, but nothing connected the two at the moment a student needed help with a specific passage.",
+      delivered: [
+        "Online textbooks with clickable areas placed by teachers and editors",
+        "Video, audio, images, questions and tests attached to exact passages",
+        "A visual editor that needs no technical knowledge",
+        "Progress tracking that shows which parts of a book were explored",
+      ],
+      impact: [
+        "Students reach an explanation from the passage they are studying",
+        "Teachers enrich material themselves",
+        "Educators see how students engage with each book",
+      ],
+      illustration: "learning",
+    },
     company: "Salam School Chain",
     description: "This website was built to help students to see their books online but with a difference. Through this platform, it was possible for editors and teachers to create questions, tests, videos, images and audios related to each part of the book and using that, they upload all the data above in different parts of the book and when the students click on those specific boxes in their books, they see teachers teaching those parts and see the related information like questions, tests, images, etc... Teachers and editors specify the parts they would like the students to click on in the application and attach the needed data.",
     techStack: ["C#", ".NET Core", "SQL Server"],
     category: "Platforms",
     savings: "6 hours/student",
-    icon: "Book",
+    savingsApproved: false,
     details: [
       {
         topic: "Interactive PDF Engine & Smart Content Anchoring",
@@ -303,13 +471,32 @@ export const projectsData: Project[] = [
     ],
   },
   {
+    slug: "onboarding-assistant",
     title: "Administration Telegram Bot",
+    story: {
+      headline: "An onboarding guide in every pocket",
+      industry: "Financial services",
+      summary: "A messaging assistant that walks new members through a new industry and gives clients the information they ask for.",
+      challenge: "New team members needed step-by-step guidance, and clients needed information at any hour. Both relied on administrators being available to respond.",
+      delivered: [
+        "Guided onboarding that remembers where each person left off",
+        "Documents and learning material delivered in conversation",
+        "Progress tracking for the team",
+        "Announcements, task assignment and reports for administrators",
+      ],
+      impact: [
+        "New members can move forward without waiting for a reply",
+        "Clients reach the information they need at any time",
+        "Less day-to-day support work for administrators",
+      ],
+      illustration: "chat",
+    },
     company: "EG Wealth Inc.",
     description: "Developing an entire administration Telegram bot to manage team members, aid clients with accessing required information at any time, and guide new members with their progress in a new industry.",
     techStack: ["C#", "Telegram API", "LiteDB"],
     category: "Tracking/Content Automation",
     savings: "20 hours/agent",
-    icon: "Bot",
+    savingsApproved: false,
     details: [
       {
         topic: "Team & Client Automation via Telegram Bot",
@@ -336,3 +523,12 @@ export const projectsData: Project[] = [
     ],
   },
 ]
+
+export function getProject(slug: string): Project | undefined {
+  return projectsData.find((project) => project.slug === slug)
+}
+
+/** Stories featured on the homepage, in order. */
+export const featuredProjects: Project[] = ["attarteam", "paragon-professionals", "moneyex", "interactive-textbooks"]
+  .map(getProject)
+  .filter((project): project is Project => project !== undefined)
