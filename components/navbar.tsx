@@ -36,8 +36,8 @@ export function Navbar() {
   const isCurrent = (href: string) =>
     !href.includes("#") && (href === "/" ? pathname === "/" : pathname.startsWith(href.replace(/\/$/, "")))
 
-  // Invoice links go straight to clients: keep the brand, drop the marketing navigation.
-  if (pathname.startsWith("/payment")) {
+  // Invoice and proposal links go straight to clients: keep the brand, drop the marketing navigation.
+  if (pathname.startsWith("/payment") || pathname.startsWith("/proposals")) {
     return (
       <header className="absolute inset-x-0 top-0 z-50 px-5 pt-7 sm:px-8 lg:px-12">
         <Link href="/" aria-label="ACBYTES home" className="mx-auto block max-w-6xl">
