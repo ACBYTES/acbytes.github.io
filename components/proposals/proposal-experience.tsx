@@ -45,7 +45,8 @@ export function ProposalExperience({ config }: { config: ProposalConfig }) {
   const suitePromptShown = useRef(false)
 
   const quote = useMemo(() => quoteProposal(config, selection), [config, selection])
-  const today = useMemo(() => quoteMaintenance(config, config.current.activeUsers), [config])
+  // The slider's growth scenario. An illustration only: totals always start from today's subscription.
+  const scenario = useMemo(() => quoteMaintenance(config, selection.projectedActiveUsers), [config, selection.projectedActiveUsers])
   const code = useMemo(() => encodeSelection(selection), [selection])
 
   // Restore: a shared link first, then this browser's saved choices, then the defaults.
@@ -144,7 +145,8 @@ export function ProposalExperience({ config }: { config: ProposalConfig }) {
     setStatus({ tone: "ok", text: "Your choices were cleared." })
   }
 
-  const { maintenance, migrations, ai } = quote
+  const { maintenance: today, migrations, ai } = quote
+  const addedMonthly = quote.liveMonthly - quote.platformMonthly
   const suite = ai.suite
   const halfOf = (monthly: number) => (monthly * config.ai.developmentBillingPercent) / 100
   const modules = config.ai.modules
@@ -193,17 +195,24 @@ export function ProposalExperience({ config }: { config: ProposalConfig }) {
       <ProposalSection
         id="active-users"
         step={2}
-        title="Active-user pricing"
+        title="How pricing grows with active users"
         tone="mist"
         visual={
           <UsersVisual
             stops={userStops}
             selected={selection.projectedActiveUsers}
-            caption={`Each ${users(config.activeUsers.step)} active users adds one step. Move the slider below to explore growth; today you have about ${users(config.current.activeUsers)}.`}
+            caption={`Each ${users(config.activeUsers.step)} active users adds one step. Today you have about ${users(config.current.activeUsers)}, so this is a look ahead, not a charge.`}
           />
         }
         intro={`Maintenance grows predictably with your organization: each 2,000 active users adds ${money(config.maintenance.client.minimum)}. Your first 2,000 users stay at ${money(config.maintenance.client.minimum)}, the minimum, until you reach ${users(config.maintenance.client.holdUntilUsers)}.`}
       >
+        <p className="mb-6 flex gap-3 rounded-xl border border-cyan bg-cyan-tint px-5 py-4 font-medium">
+          <Info aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-cyan-ink" />
+          <span>
+            For illustration only. It shows what to expect as you grow and isn&apos;t part of your total. Everything you add in the next steps is added to your
+            current {money(quote.platformMonthly)} a month.
+          </span>
+        </p>
         <div className="grid gap-8 lg:grid-cols-[1fr_1fr] lg:gap-12">
           <div className="rounded-2xl bg-white p-6 shadow-card sm:p-8">
             <label htmlFor="active-users-range" className="font-semibold">
@@ -242,19 +251,19 @@ export function ProposalExperience({ config }: { config: ProposalConfig }) {
 
           <dl className="rounded-2xl bg-white p-6 shadow-card sm:p-8" aria-live="polite">
             <Row
-              label="Maintenance"
-              value={<Discounted standard={maintenance.discount ? money(maintenance.standard) : undefined} yours={money(maintenance.yours)} suffix="/month" />}
+              label={`Maintenance at ${users(selection.projectedActiveUsers)} users`}
+              value={<Discounted standard={scenario.discount ? money(scenario.standard) : undefined} yours={money(scenario.yours)} suffix="/month" />}
             />
             <Row label="Administration software license" value={<span className="text-xl font-semibold">{money(config.adminSuite)}<span className="text-base font-normal text-slate">/month</span></span>} />
             <Row
               label="Per active user"
-              value={<Discounted standard={maintenance.discount ? money(maintenance.perUserStandard) : undefined} yours={money(maintenance.perUser)} suffix="/month" />}
+              value={<Discounted standard={scenario.discount ? money(scenario.perUserStandard) : undefined} yours={money(scenario.perUser)} suffix="/month" />}
             />
-            <Row label={<>Active-user pricing<span className="block text-sm font-normal text-slate">{config.beforeTaxLabel}</span></>} value={<span className="text-display-3 font-semibold">{money(quote.platformMonthly)}<span className="text-base font-normal text-slate">/month</span></span>} strong />
-            {maintenance.discount ? (
+            <Row label={<>Future example<span className="block text-sm font-normal text-slate">not in your total, {config.beforeTaxLabel}</span></>} value={<span className="text-display-3 font-semibold">{money(scenario.yours + config.adminSuite)}<span className="text-base font-normal text-slate">/month</span></span>} strong />
+            {scenario.discount ? (
               <div className="mt-4">
                 <SavingsBadge>
-                  Your discount: {money(maintenance.discount)} a month ({maintenance.discountPercent}% off the standard rate)
+                  Your discount: {money(scenario.discount)} a month ({scenario.discountPercent}% off the standard rate)
                 </SavingsBadge>
               </div>
             ) : null}
@@ -477,7 +486,7 @@ export function ProposalExperience({ config }: { config: ProposalConfig }) {
           <div className="rounded-2xl bg-white p-6 shadow-card sm:p-8">
             <h3 className="text-xl font-semibold">By deliverable</h3>
             <dl className="mt-4" aria-live="polite">
-              <Row label={`Active-user pricing (${users(selection.projectedActiveUsers)} users)`} value={`${money(quote.platformMonthly)}/month`} />
+              <Row label="Your current subscription" value={`${money(quote.platformMonthly)}/month`} />
               <Row
                 label="One-time projects"
                 value={
@@ -529,13 +538,18 @@ export function ProposalExperience({ config }: { config: ProposalConfig }) {
               <div>
                 <dt className="text-haze">Monthly once everything is available</dt>
                 <dd className="text-display-3 font-semibold text-cyan">{money(quote.liveMonthly)}</dd>
+                <dd className="text-sm text-haze">
+                  {addedMonthly
+                    ? `Your current ${money(quote.platformMonthly)} plus ${money(addedMonthly)} for what you added`
+                    : "Your current subscription, with no monthly additions"}
+                </dd>
               </div>
             </dl>
-            {maintenance.discount || migrations.savings || ai.savings ? (
+            {today.discount || migrations.savings || ai.savings ? (
               <div className="mt-6 border-t border-white/15 pt-5">
                 <p className="font-semibold">Your savings</p>
                 <ul className="mt-2 space-y-1 text-haze">
-                  {maintenance.discount ? <li>Active-user discount: {money(maintenance.discount)} a month</li> : null}
+                  {today.discount ? <li>Maintenance discount you have today: {money(today.discount)} a month</li> : null}
                   {migrations.savings ? <li>Migration package: {money(migrations.savings)} once</li> : null}
                   {ai.savings ? (
                     <li>

@@ -6,8 +6,8 @@ import type { ProposalConfig, ProposalSelection } from "./types.ts"
 export function summaryText(config: ProposalConfig, selection: ProposalSelection, quote: ProposalQuote): string {
   const lines: string[] = [`ACBYTES proposal for ${config.clientName}: my selection`, ""]
 
-  lines.push(`Active users (projected): ${users(selection.projectedActiveUsers)}`)
-  lines.push(`  Maintenance ${money(quote.maintenance.yours)}/month + admin suite ${money(config.adminSuite)}/month`)
+  lines.push(`Current subscription: ${money(quote.platformMonthly)}/month (about ${users(config.current.activeUsers)} active users)`)
+  lines.push(`  Maintenance ${money(config.current.maintenance)}/month + admin suite ${money(config.current.adminSuite)}/month`)
 
   const projects = config.development.filter((p) => selection.development[p.id])
   lines.push(`One-time projects: ${projects.length ? projects.map((p) => `${p.name} (${money(p.price)}${p.monthly ? ` + ${money(p.monthly)}/month` : ""})`).join(", ") : "none"}`)
@@ -36,7 +36,7 @@ export function summaryText(config: ProposalConfig, selection: ProposalSelection
   lines.push(`Monthly once everything is available: ${money(quote.liveMonthly)}`)
 
   const savings: string[] = []
-  if (quote.maintenance.discount > 0) savings.push(`Active-user discount: ${money(quote.maintenance.discount)}/month`)
+  if (quote.maintenance.discount > 0) savings.push(`Maintenance discount you have today: ${money(quote.maintenance.discount)}/month`)
   if (quote.migrations.savings > 0) savings.push(`Migration package: ${money(quote.migrations.savings)} once`)
   if (quote.ai.savings) savings.push(`AI Suite: ${money(quote.ai.savings.monthly)}/month (${money(quote.ai.savings.annual)}/year)`)
   if (savings.length) lines.push("", "Savings:", ...savings.map((s) => `  ${s}`))

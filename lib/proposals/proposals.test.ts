@@ -42,6 +42,16 @@ test("scenario A: platform only", () => {
   assert.equal(q.liveMonthly, 200000)
 })
 
+test("the active-user slider is an illustration and never changes a total", () => {
+  const choices = { projects: true, migrations: true, nav: "subscription", kb: "subscription" } as const
+  const base = pick(choices)
+  for (const u of [4000, 6000, 8000, 10000]) {
+    const s = pick({ ...choices, users: u })
+    assert.deepEqual(quoteProposal(config, s), quoteProposal(config, base))
+    assert.equal(summaryText(config, s, quoteProposal(config, s)), summaryText(config, base, quoteProposal(config, base)))
+  }
+})
+
 test("scenario B: both migrations get the package price automatically", () => {
   const q = quoteProposal(config, pick({ migrations: true }))
   assert.equal(q.migrations.packageApplied, true)

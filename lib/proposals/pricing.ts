@@ -155,7 +155,9 @@ export function stages(quote: AiQuote, platformMonthly: Cents): Stage[] {
 // ---------- Whole proposal ----------
 
 export interface ProposalQuote {
+  /** Maintenance at today's active users. The slider's scenario is an illustration and never enters a total. */
   maintenance: MaintenanceQuote
+  /** What the client pays today; every add-on is added to it. */
   platformMonthly: Cents
   development: Cents
   /** Monthly licenses of selected projects, once available. */
@@ -173,8 +175,8 @@ export interface ProposalQuote {
 }
 
 export function quoteProposal(config: ProposalConfig, selection: ProposalSelection): ProposalQuote {
-  const maintenance = quoteMaintenance(config, selection.projectedActiveUsers)
-  const platformMonthly = maintenance.yours + config.adminSuite
+  const maintenance = quoteMaintenance(config, config.current.activeUsers)
+  const platformMonthly = config.current.maintenance + config.current.adminSuite
   const development = developmentTotal(config, selection)
   const projectsMonthly = developmentMonthly(config, selection)
   const migrations = quoteMigrations(config, selection)

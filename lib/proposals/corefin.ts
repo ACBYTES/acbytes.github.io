@@ -100,7 +100,7 @@ export const corefinProposal: ProposalConfig = {
   measurement: [
     "Active users are unique people who sign in, averaged over a rolling three months.",
     "Pricing is reviewed quarterly, and any change is announced in advance.",
-    "Moving the slider explores scenarios only. It does not change what you are billed.",
+    "Moving the slider explores scenarios only. It does not change what you are billed or any total in this proposal.",
   ],
   terms: [
     "Prices shown do not include tax. 5% tax and processing fees are added on top of every amount, just as on your current invoices.",

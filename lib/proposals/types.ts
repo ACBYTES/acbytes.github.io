@@ -14,6 +14,7 @@ export interface ProposalSelection {
   schemaVersion: 1
   proposalId: string
   pricingVersion: string
+  /** The growth scenario shown by the slider. An illustration only: it never changes a total. */
   projectedActiveUsers: number
   development: Record<DevelopmentId, boolean>
   migration: Record<MigrationId, boolean>
