@@ -11,10 +11,12 @@ const fontSans = Red_Hat_Display({
   display: "swap",
 })
 
+const siteTitle = "ACBYTES | Custom software built around your business"
+
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: {
-    default: "ACBYTES | Custom software built around your business",
+    default: siteTitle,
     template: "%s | ACBYTES",
   },
   description: site.description,
@@ -22,9 +24,16 @@ export const metadata: Metadata = {
   openGraph: {
     siteName: site.name,
     type: "website",
-    title: "ACBYTES | Custom software built around your business",
+    locale: "en_CA",
+    title: siteTitle,
     description: site.description,
-    images: ["/ACBYTES/ACBYTES250250.png"],
+    images: [site.shareImage],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: siteTitle,
+    description: site.description,
+    images: [site.shareImage],
   },
 }
 

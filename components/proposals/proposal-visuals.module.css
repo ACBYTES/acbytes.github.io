@@ -1,0 +1,278 @@
+/*
+ * Animated proposal scenes (components/proposals/proposal-visuals.tsx).
+ * Without html[data-motion="on"] (no JS, or reduced motion) every scene rests in
+ * its finished state: moving copies are hidden and destinations are shown.
+ * Animations run only while a scene is on screen ([data-play]).
+ */
+
+.label {
+  font-size: 12px;
+  font-weight: 600;
+  fill: rgb(var(--brand-white));
+}
+
+.small {
+  font-size: 11px;
+  font-weight: 500;
+  fill: rgb(var(--haze));
+}
+
+.big {
+  font-size: 18px;
+  font-weight: 600;
+  fill: rgb(var(--brand-white));
+}
+
+.flowLine {
+  stroke-dasharray: 3 5;
+}
+
+.packet {
+  opacity: 0;
+}
+
+.dimmed {
+  opacity: 0.35;
+}
+
+.growth {
+  transform-box: fill-box;
+  transform-origin: left center;
+  transform: scaleX(var(--fill, 0));
+}
+
+:global(html[data-motion="on"]) .growth {
+  transition: transform 700ms var(--ease-brand);
+}
+
+:global(html[data-motion="on"]) .person {
+  transition: fill 400ms var(--ease-brand);
+}
+
+/* --- Shared timing ------------------------------------------------------- */
+:global(html[data-motion="on"]) .scene .anim {
+  animation-duration: var(--dur, 8s);
+  animation-delay: var(--delay, 0s);
+  animation-iteration-count: infinite;
+  animation-fill-mode: both;
+  animation-timing-function: var(--ease-brand);
+  animation-play-state: paused;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+:global(html[data-motion="on"]) .scene[data-play] .anim {
+  animation-play-state: running;
+}
+
+:global(html[data-motion="on"]) .scene .once {
+  animation-iteration-count: 1;
+}
+
+/* --- Effects --------------------------------------------------------------- */
+:global(html[data-motion="on"]) .dash {
+  --dur: 1.2s;
+  animation-name: dash;
+  animation-timing-function: linear;
+}
+
+:global(html[data-motion="on"]) .pulse {
+  --dur: 2.8s;
+  animation-name: pulse;
+  animation-timing-function: ease-in-out;
+}
+
+:global(html[data-motion="on"]) .beat {
+  --dur: 3.2s;
+  stroke-dasharray: 1 1;
+  animation-name: beat;
+  animation-timing-function: linear;
+}
+
+:global(html[data-motion="on"]) .carryIn {
+  animation-name: carryIn;
+}
+
+:global(html[data-motion="on"]) .arrive {
+  animation-name: arrive;
+}
+
+:global(html[data-motion="on"]) .arriveLate {
+  animation-name: arriveLate;
+}
+
+:global(html[data-motion="on"]) .leave {
+  animation-name: leave;
+}
+
+:global(html[data-motion="on"]) .stepper {
+  animation-name: stepper;
+}
+
+:global(html[data-motion="on"]) .flow {
+  --dur: 2.4s;
+  animation-name: flow;
+  animation-timing-function: linear;
+}
+
+:global(html[data-motion="on"]) .pop {
+  --dur: 4s;
+  animation-name: pop;
+}
+
+:global(html[data-motion="on"]) .rise {
+  --dur: 700ms;
+  animation-name: rise;
+}
+
+@keyframes dash {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes beat {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  55% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -1;
+  }
+}
+
+/* A copy travels from (--dx, --dy) to its resting place, then hands over to the resting element. */
+@keyframes carryIn {
+  0% {
+    opacity: 0;
+    transform: translate(var(--dx, 0), var(--dy, 0));
+  }
+  6%,
+  16% {
+    opacity: 1;
+    transform: translate(var(--dx, 0), var(--dy, 0));
+  }
+  40% {
+    opacity: 1;
+    transform: none;
+  }
+  44%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@keyframes arrive {
+  0%,
+  40% {
+    opacity: 0;
+  }
+  44%,
+  92% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes arriveLate {
+  0%,
+  48% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  54%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes leave {
+  0%,
+  16% {
+    opacity: 1;
+  }
+  24%,
+  92% {
+    opacity: 0.35;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* Approve (0–16%) → Build (16–40%) → Live (from 44%), matching carryIn. */
+@keyframes stepper {
+  0%,
+  14% {
+    transform: translateX(-240px);
+  }
+  20%,
+  36% {
+    transform: translateX(-120px);
+  }
+  44%,
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes flow {
+  0% {
+    opacity: 0;
+    transform: none;
+  }
+  15%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx, 0), var(--dy, 0));
+  }
+}
+
+@keyframes pop {
+  0%,
+  15% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.85);
+  }
+  25%,
+  65% {
+    opacity: 1;
+    transform: none;
+  }
+  75%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}

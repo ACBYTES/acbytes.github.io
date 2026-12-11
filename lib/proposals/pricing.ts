@@ -1,4 +1,4 @@
-import type { AiModuleId, Cents, LicensingModel, PaidModel, ProposalConfig, ProposalSelection } from "./types.ts"
+import type { AiModuleId, Cents, ProposalConfig, ProposalSelection } from "./types.ts"
 
 const AI_IDS: AiModuleId[] = ["navigationAssistant", "businessKnowledgeAssistant"]
 
@@ -52,6 +52,11 @@ export function developmentTotal(config: ProposalConfig, selection: ProposalSele
   return config.development.reduce((sum, item) => sum + (selection.development[item.id] ? item.price : 0), 0)
 }
 
+/** Monthly licenses of selected projects, billed once each project is available. */
+export function developmentMonthly(config: ProposalConfig, selection: ProposalSelection): Cents {
+  return config.development.reduce((sum, item) => sum + (selection.development[item.id] ? (item.monthly ?? 0) : 0), 0)
+}
+
 export interface MigrationQuote {
   selectedCount: number
   packageApplied: boolean
@@ -73,9 +78,6 @@ export function quoteMigrations(config: ProposalConfig, selection: ProposalSelec
 
 export interface AiModuleCharge {
   id: AiModuleId
-  model: PaidModel
-  /** Charged as development starts. */
-  implementation: Cents
   /** Monthly while the module is in development. */
   developmentMonthly: Cents
   /** Monthly once the module is available to users. */
@@ -84,74 +86,41 @@ export interface AiModuleCharge {
 }
 
 export interface AiQuote {
-  /** The licensing model of the AI Suite when it applies. */
-  suiteModel: PaidModel | null
-  /** Both assistants chosen on different models: suite pricing is available with one model. */
-  mixedModels: boolean
+  /** Both assistants chosen: AI Suite pricing applies. */
+  suite: boolean
   charges: AiModuleCharge[]
-  implementation: Cents
   liveMonthly: Cents
-  savings: { implementation: Cents; monthly: Cents; annual: Cents } | null
+  savings: { monthly: Cents; annual: Cents } | null
 }
 
-const half = (config: ProposalConfig, monthly: Cents) => Math.round((monthly * config.ai.developmentBillingPercent) / 100)
+const developmentShare = (config: ProposalConfig, monthly: Cents) => Math.round((monthly * config.ai.developmentBillingPercent) / 100)
 
-function individualCharge(config: ProposalConfig, id: AiModuleId, model: PaidModel): AiModuleCharge {
-  const module = config.ai.modules[id]
-  const liveMonthly = model === "hybrid" ? module.hybrid.monthly : module.subscription.monthly
+function charge(config: ProposalConfig, id: AiModuleId, liveMonthly: Cents): AiModuleCharge {
   return {
     id,
-    model,
-    implementation: model === "hybrid" ? module.hybrid.implementation : 0,
-    developmentMonthly: model === "subscription" ? half(config, liveMonthly) : 0,
+    developmentMonthly: developmentShare(config, liveMonthly),
     liveMonthly,
-    developmentMonths: module.estimatedDevelopmentMonths,
+    developmentMonths: config.ai.modules[id].estimatedDevelopmentMonths,
   }
 }
 
-export function suiteModelOf(selection: ProposalSelection): PaidModel | null {
-  const [a, b] = AI_IDS.map((id) => selection.ai[id])
-  return a !== "none" && a === b ? a : null
+export function suiteSelected(selection: ProposalSelection): boolean {
+  return AI_IDS.every((id) => selection.ai[id] !== "none")
 }
 
 export function quoteAi(config: ProposalConfig, selection: ProposalSelection): AiQuote {
-  const suiteModel = suiteModelOf(selection)
-
-  if (suiteModel) {
-    const suite = config.ai.suite[suiteModel]
-    const charges = AI_IDS.map((id, index): AiModuleCharge => ({
-      id,
-      model: suiteModel,
-      // The suite's one implementation fee is carried on the first module.
-      implementation: suiteModel === "hybrid" && index === 0 ? config.ai.suite.hybrid.implementation : 0,
-      developmentMonthly: suiteModel === "subscription" ? half(config, suite.shares[id]) : 0,
-      liveMonthly: suite.shares[id],
-      developmentMonths: config.ai.modules[id].estimatedDevelopmentMonths,
-    }))
-    const individual = AI_IDS.map((id) => individualCharge(config, id, suiteModel))
-    const implementationSaved = individual.reduce((s, c) => s + c.implementation, 0) - (suiteModel === "hybrid" ? config.ai.suite.hybrid.implementation : 0)
-    const monthlySaved = individual.reduce((s, c) => s + c.liveMonthly, 0) - suite.monthly
+  if (suiteSelected(selection)) {
+    const charges = AI_IDS.map((id) => charge(config, id, config.ai.suite.shares[id]))
+    const monthlySaved = AI_IDS.reduce((s, id) => s + config.ai.modules[id].monthly, 0) - config.ai.suite.monthly
     return {
-      suiteModel,
-      mixedModels: false,
+      suite: true,
       charges,
-      implementation: charges.reduce((s, c) => s + c.implementation, 0),
-      liveMonthly: suite.monthly,
-      savings: { implementation: implementationSaved, monthly: monthlySaved, annual: monthlySaved * 12 },
+      liveMonthly: config.ai.suite.monthly,
+      savings: { monthly: monthlySaved, annual: monthlySaved * 12 },
     }
   }
-
-  const charges = AI_IDS.filter((id) => selection.ai[id] !== "none").map((id) =>
-    individualCharge(config, id, selection.ai[id] as PaidModel),
-  )
-  return {
-    suiteModel: null,
-    mixedModels: charges.length === AI_IDS.length,
-    charges,
-    implementation: charges.reduce((s, c) => s + c.implementation, 0),
-    liveMonthly: charges.reduce((s, c) => s + c.liveMonthly, 0),
-    savings: null,
-  }
+  const charges = AI_IDS.filter((id) => selection.ai[id] !== "none").map((id) => charge(config, id, config.ai.modules[id].monthly))
+  return { suite: false, charges, liveMonthly: charges.reduce((s, c) => s + c.liveMonthly, 0), savings: null }
 }
 
 /** AI amount billed in a given month, counting from the start of development (month 1). */
@@ -189,10 +158,12 @@ export interface ProposalQuote {
   maintenance: MaintenanceQuote
   platformMonthly: Cents
   development: Cents
+  /** Monthly licenses of selected projects, once available. */
+  developmentMonthly: Cents
   migrations: MigrationQuote
   ai: AiQuote
   oneTime: Cents
-  /** Monthly in the first month of development. */
+  /** Platform plus AI in the first month of development (project licenses start once each project is available). */
   firstMonthly: Cents
   /** Monthly once every selected module is available. */
   liveMonthly: Cents
@@ -205,6 +176,7 @@ export function quoteProposal(config: ProposalConfig, selection: ProposalSelecti
   const maintenance = quoteMaintenance(config, selection.projectedActiveUsers)
   const platformMonthly = maintenance.yours + config.adminSuite
   const development = developmentTotal(config, selection)
+  const projectsMonthly = developmentMonthly(config, selection)
   const migrations = quoteMigrations(config, selection)
   const ai = quoteAi(config, selection)
   const lastLaunch = ai.charges.reduce((m, c) => Math.max(m, c.developmentMonths), 0)
@@ -214,11 +186,12 @@ export function quoteProposal(config: ProposalConfig, selection: ProposalSelecti
     maintenance,
     platformMonthly,
     development,
+    developmentMonthly: projectsMonthly,
     migrations,
     ai,
-    oneTime: development + migrations.total + ai.implementation,
+    oneTime: development + migrations.total,
     firstMonthly: platformMonthly + aiMonthly(ai, 1),
-    liveMonthly: platformMonthly + ai.liveMonthly,
+    liveMonthly: platformMonthly + ai.liveMonthly + projectsMonthly,
     stages: stages(ai, platformMonthly),
     aiBeforeLaunch,
   }
@@ -236,8 +209,7 @@ export function defaultSelection(config: ProposalConfig): ProposalSelection {
   }
 }
 
-export const licensingLabel: Record<LicensingModel, string> = {
-  none: "Not selected",
-  hybrid: "Hybrid licensing",
-  subscription: "Subscription-based development",
+/** "12-month minimum commitment". */
+export function commitmentLabel(config: ProposalConfig): string {
+  return `${config.ai.commitmentMonths}-month minimum commitment`
 }

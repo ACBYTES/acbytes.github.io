@@ -1,7 +1,7 @@
 "use client"
 
 import type { ReactNode } from "react"
-import { Check } from "lucide-react"
+import { Check, ChevronDown } from "lucide-react"
 import { Container } from "@/components/shared/container"
 import { cn } from "@/lib/utils"
 
@@ -11,6 +11,7 @@ export function ProposalSection({
   title,
   intro,
   tone = "white",
+  visual,
   children,
 }: {
   id: string
@@ -18,17 +19,22 @@ export function ProposalSection({
   title: string
   intro?: ReactNode
   tone?: "white" | "mist"
+  /** An explanatory scene beside the heading. */
+  visual?: ReactNode
   children: ReactNode
 }) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className={cn("scroll-mt-24 py-16 text-navy sm:py-20", tone === "mist" ? "bg-mist" : "bg-white")}>
       <Container>
-        <div className="max-w-3xl">
-          <p className="font-semibold text-cyan-ink">Step {step}</p>
-          <h2 id={`${id}-title`} className="mt-2 text-display-3 font-semibold">
-            {title}
-          </h2>
-          {intro ? <div className="mt-4 text-lead text-slate">{intro}</div> : null}
+        <div className={cn(visual && "grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)] lg:items-center lg:gap-14")}>
+          <div className="max-w-3xl">
+            <p className="font-semibold text-cyan-ink">Step {step}</p>
+            <h2 id={`${id}-title`} className="mt-2 text-display-3 font-semibold">
+              {title}
+            </h2>
+            {intro ? <div className="mt-4 text-lead text-slate">{intro}</div> : null}
+          </div>
+          {visual ? <div className="max-w-md lg:max-w-none">{visual}</div> : null}
         </div>
         <div className="mt-10">{children}</div>
       </Container>
@@ -112,11 +118,12 @@ export function ChoiceGroup<T extends string>({
   )
 }
 
-/** An add/remove card for a one-time item. */
+/** An add/remove card for a project, with an optional monthly license. */
 export function ToggleCard({
   title,
   summary,
   price,
+  monthly,
   selected,
   onToggle,
   children,
@@ -124,6 +131,7 @@ export function ToggleCard({
   title: string
   summary: string
   price: string
+  monthly?: string
   selected: boolean
   onToggle: () => void
   children?: ReactNode
@@ -135,7 +143,14 @@ export function ToggleCard({
       {children}
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
         <p className="text-xl font-semibold">
-          {price} <span className="text-base font-normal text-slate">one-time</span>
+          {price} <span className="text-base font-normal text-slate">upfront</span>
+          {monthly ? (
+            <>
+              {" + "}
+              {monthly}
+              <span className="text-base font-normal text-slate">/month</span>
+            </>
+          ) : null}
         </p>
         <button
           type="button"
@@ -161,5 +176,21 @@ export function Row({ label, value, strong }: { label: ReactNode; value: ReactNo
       <dt>{label}</dt>
       <dd className="text-right tabular-nums">{value}</dd>
     </div>
+  )
+}
+
+/** Button that shows or hides an optional panel (pair it with `hidden={!open}` on the panel). */
+export function DisclosureButton({ open, controls, onToggle, children }: { open: boolean; controls: string; onToggle: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      aria-controls={controls}
+      onClick={onToggle}
+      className="mt-4 inline-flex items-center gap-2 rounded-lg border border-navy px-4 py-2 text-sm font-semibold text-navy transition-colors hover:bg-navy hover:text-white"
+    >
+      {children}
+      <ChevronDown aria-hidden="true" className={cn("size-4 transition-transform duration-300", open && "rotate-180")} />
+    </button>
   )
 }

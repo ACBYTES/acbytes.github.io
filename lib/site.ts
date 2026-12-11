@@ -8,6 +8,13 @@ export const site = {
   serviceArea: "Canada & worldwide",
   description:
     "ACBYTES designs and builds platforms, custom software and automations that bring a business together in one place, so its teams can track, operate and grow.",
+  /** The site-wide link preview (OpenGraph and X/Twitter): an introduction to ACBYTES. */
+  shareImage: {
+    url: "/ACBYTES/og-acbytes.png",
+    width: 1200,
+    height: 630,
+    alt: "ACBYTES: Software built around the way your business should work.",
+  },
 } as const
 
 export const primaryCta = { label: "Discuss Your Project", href: "/contact/" } as const

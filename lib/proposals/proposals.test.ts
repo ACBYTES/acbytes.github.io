@@ -15,11 +15,9 @@ const pick = (o: Partial<{ users: number; projects: boolean; migrations: boolean
   return s
 }
 
-test("configured shares add up to each suite price", () => {
-  for (const model of ["hybrid", "subscription"] as const) {
-    const suite = config.ai.suite[model]
-    assert.equal(suite.shares.navigationAssistant + suite.shares.businessKnowledgeAssistant, suite.monthly)
-  }
+test("configured suite shares add up to the suite price", () => {
+  const { suite } = config.ai
+  assert.equal(suite.shares.navigationAssistant + suite.shares.businessKnowledgeAssistant, suite.monthly)
 })
 
 test("maintenance: $1,000 minimum, steps of 2,000 users, $499 discount from 3,000", () => {
@@ -47,64 +45,63 @@ test("scenario A: platform only", () => {
 test("scenario B: both migrations get the package price automatically", () => {
   const q = quoteProposal(config, pick({ migrations: true }))
   assert.equal(q.migrations.packageApplied, true)
-  assert.equal(q.oneTime, 499900)
-  assert.equal(q.migrations.savings, 99900)
+  assert.equal(q.oneTime, 349900)
+  assert.equal(q.migrations.individualTotal, 399800)
+  assert.equal(q.migrations.savings, 49900)
   assert.equal(q.liveMonthly, 200000)
   const one = defaultSelection(config)
   one.migration.chargebackHandler = true
-  assert.equal(quoteProposal(config, one).migrations.total, 299900, "reverts to the single price")
+  assert.equal(quoteProposal(config, one).migrations.total, 199900, "reverts to the single price")
 })
 
-test("scenario C: AI Suite, hybrid", () => {
-  const q = quoteProposal(config, pick({ nav: "hybrid", kb: "hybrid" }))
-  assert.equal(q.ai.suiteModel, "hybrid")
-  assert.equal(q.oneTime, 1249900)
-  assert.equal(q.firstMonthly, 200000, "hybrid bills nothing monthly until launch")
-  assert.equal(q.liveMonthly, 399900)
-  assert.deepEqual(q.ai.savings, { implementation: 1249900, monthly: 39900, annual: 478800 })
-  assert.deepEqual(q.stages.map((s) => [s.fromMonth, s.toMonth, s.ai]), [[1, 2, 0], [3, 3, 75000], [4, null, 199900]])
+test("AI is subscription only: no upfront fee, 50% during development", () => {
+  const nav = quoteProposal(config, pick({ nav: "subscription" }))
+  assert.equal(nav.ai.suite, false)
+  assert.equal(nav.oneTime, 0)
+  assert.equal(nav.firstMonthly, 200000 + 64950)
+  assert.equal(nav.liveMonthly, 200000 + 129900)
+  const kb = quoteProposal(config, pick({ kb: "subscription" }))
+  assert.equal(kb.firstMonthly, 200000 + 99950)
+  assert.equal(kb.liveMonthly, 200000 + 199900)
 })
 
-test("scenario D: AI Suite, subscription, launching in stages", () => {
+test("AI Suite: $2,999 a month, launching in stages", () => {
   const q = quoteProposal(config, pick({ nav: "subscription", kb: "subscription" }))
+  assert.equal(q.ai.suite, true)
   assert.equal(q.oneTime, 0)
-  assert.equal(q.firstMonthly, 324950)
-  assert.equal(q.liveMonthly, 449900)
-  assert.deepEqual(q.ai.savings, { implementation: 0, monthly: 99900, annual: 1198800 })
-  assert.deepEqual(q.stages.map((s) => [s.fromMonth, s.toMonth, s.ai]), [[1, 2, 124950], [3, 3, 171400], [4, null, 249900]])
-  assert.equal(q.aiBeforeLaunch, 124950 * 2 + 171400)
+  assert.equal(q.firstMonthly, 349950)
+  assert.equal(q.liveMonthly, 499900)
+  assert.deepEqual(q.ai.savings, { monthly: 29900, annual: 358800 })
+  assert.deepEqual(q.stages.map((s) => [s.fromMonth, s.toMonth, s.ai]), [[1, 2, 149950], [3, 3, 209000], [4, null, 299900]])
+  assert.equal(q.aiBeforeLaunch, 508900)
 })
 
-test("scenarios E and F: everything selected", () => {
-  const e = quoteProposal(config, pick({ projects: true, migrations: true, nav: "hybrid", kb: "hybrid" }))
-  assert.equal(e.oneTime, 1969600)
-  assert.equal(e.liveMonthly, 399900)
-  const f = quoteProposal(config, pick({ projects: true, migrations: true, nav: "subscription", kb: "subscription" }))
-  assert.equal(f.oneTime, 719700)
-  assert.equal(f.liveMonthly, 449900)
+test("everything selected", () => {
+  const q = quoteProposal(config, pick({ projects: true, migrations: true, nav: "subscription", kb: "subscription" }))
+  assert.equal(q.oneTime, 59900 + 59900 + 349900)
+  assert.equal(q.liveMonthly, 499900 + 19900)
 })
 
-test("scenario G: mixed licensing keeps individual prices and flags the suite", () => {
-  const q = quoteProposal(config, pick({ nav: "hybrid", kb: "subscription" }))
-  assert.equal(q.ai.suiteModel, null)
-  assert.equal(q.ai.mixedModels, true)
-  assert.equal(q.ai.savings, null)
-  assert.equal(q.oneTime, 999900)
-  assert.equal(q.ai.liveMonthly, 309800)
-  assert.equal(q.firstMonthly, 200000 + 109950)
-  assert.equal(q.liveMonthly, 509800)
+test("Advanced Rule System: $599 upfront plus $199 a month once available", () => {
+  const s = defaultSelection(config)
+  s.development.advancedRuleSystem = true
+  const q = quoteProposal(config, s)
+  assert.equal(q.oneTime, 59900)
+  assert.equal(q.developmentMonthly, 19900)
+  assert.equal(q.liveMonthly, 200000 + 19900)
+  assert.equal(q.firstMonthly, 200000, "the license starts once the rule system is available")
+  s.development.trainerDocumentResources = true
+  assert.equal(quoteProposal(config, s).developmentMonthly, 19900, "the trainer documents have no monthly fee")
 })
 
 test("never charges suite and individual prices together", () => {
-  for (const model of ["hybrid", "subscription"] as const) {
-    const q = quoteProposal(config, pick({ nav: model, kb: model }))
-    assert.equal(q.ai.liveMonthly, config.ai.suite[model].monthly)
-    assert.equal(q.ai.charges.reduce((s, c) => s + c.liveMonthly, 0), config.ai.suite[model].monthly)
-  }
+  const q = quoteProposal(config, pick({ nav: "subscription", kb: "subscription" }))
+  assert.equal(q.ai.liveMonthly, config.ai.suite.monthly)
+  assert.equal(q.ai.charges.reduce((s, c) => s + c.liveMonthly, 0), config.ai.suite.monthly)
 })
 
 test("selection codes round-trip from a code and from a link", () => {
-  const s = pick({ users: 6000, projects: true, migrations: true, nav: "hybrid", kb: "subscription" })
+  const s = pick({ users: 6000, projects: true, migrations: true, nav: "subscription" })
   const code = encodeSelection(s)
   assert.ok(code.startsWith(CODE_PREFIX))
   assert.ok(code.length < 120)
@@ -132,15 +129,32 @@ test("selection codes reject anything malformed, foreign or outdated", () => {
   assert.equal(err(make({ pv: "2025-01" })), "pricing")
   assert.equal(err(make({ u: 2500 })), "invalid")
   assert.equal(err(make({ u: 12000 })), "invalid")
-  assert.equal(err(make({ a: [3, 0] })), "invalid")
+  assert.equal(err(make({ a: [2, 0] })), "invalid", "the retired hybrid option is not accepted")
   assert.equal(err(make({ d: [1] })), "invalid")
   assert.equal(err(make({ total: 1 })), "ok", "extra fields such as totals are ignored, never trusted")
 })
 
-test("plain-text summary lists choices, totals, savings and tax", () => {
-  const s = pick({ projects: true, migrations: true, nav: "hybrid", kb: "hybrid" })
+test("AI commitment: 12 months, shown only when AI is chosen", () => {
+  assert.equal(config.ai.commitmentMonths, 12)
+  const none = defaultSelection(config)
+  assert.ok(!summaryText(config, none, quoteProposal(config, none)).includes("commitment"))
+  const s = pick({ kb: "subscription" })
   const text = summaryText(config, s, quoteProposal(config, s))
-  for (const part of ["Nima Attar Inc.", "$19,696", "$3,999", "Administration Migration Package", "ACBYTES AI Suite", "$478,8", "5% tax"]) {
-    assert.ok(text.includes(part.replace("$478,8", "$4,788")), `missing ${part}`)
+  assert.ok(text.includes("No upfront fee. 12-month minimum commitment"))
+})
+
+test("the written summary says AI usage costs are separate only when AI is chosen", () => {
+  const none = defaultSelection(config)
+  assert.ok(!summaryText(config, none, quoteProposal(config, none)).includes("API"))
+  const s = pick({ nav: "subscription" })
+  assert.ok(summaryText(config, s, quoteProposal(config, s)).includes("AI model usage (API) costs are not included"))
+})
+
+test("plain-text summary lists choices, totals, savings and tax", () => {
+  const s = pick({ projects: true, migrations: true, nav: "subscription", kb: "subscription" })
+  const text = summaryText(config, s, quoteProposal(config, s))
+  for (const part of ["Nima Attar Inc.", "$4,697", "$5,198", "$599 + $199/month", "Administration Migration Package", "ACBYTES AI Suite", "AI Suite: $299/month", "$3,588/year", "5% tax"]) {
+    assert.ok(text.includes(part), `missing ${part}`)
   }
+  assert.ok(!/hybrid/i.test(text))
 })

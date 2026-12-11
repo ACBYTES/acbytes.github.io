@@ -2,8 +2,8 @@
 
 export type Cents = number
 
-export type LicensingModel = "none" | "hybrid" | "subscription"
-export type PaidModel = Exclude<LicensingModel, "none">
+/** AI assistants are offered by subscription only. */
+export type LicensingModel = "none" | "subscription"
 
 export type DevelopmentId = "advancedRuleSystem" | "trainerDocumentResources"
 export type MigrationId = "chargebackHandler" | "telegramHandler"
@@ -24,7 +24,10 @@ export interface CatalogItem<Id extends string> {
   id: Id
   name: string
   summary: string
+  /** Charged once. */
   price: Cents
+  /** Optional monthly license, billed once the item is available. */
+  monthly?: Cents
 }
 
 export interface AiModule {
@@ -32,8 +35,8 @@ export interface AiModule {
   name: string
   summary: string
   capabilities: string[]
-  hybrid: { implementation: Cents; monthly: Cents }
-  subscription: { monthly: Cents }
+  /** Monthly license once available; a share of it is billed during development. */
+  monthly: Cents
   /** Estimated months of development before it is available to users. */
   estimatedDevelopmentMonths: number
 }
@@ -42,7 +45,12 @@ export interface ProposalConfig {
   id: string
   pricingVersion: string
   clientName: string
+  /** First name of the person whose training the AI assistants learn from. */
+  trainerName: string
+  /** Full sentence: prices exclude tax and fees, which are added on top. */
   taxNote: string
+  /** Short label placed beside totals. */
+  beforeTaxLabel: string
   current: { activeUsers: number; maintenance: Cents; adminSuite: Cents }
   activeUsers: { min: number; max: number; step: number; default: number }
   maintenance: {
@@ -57,11 +65,13 @@ export interface ProposalConfig {
   ai: {
     modules: Record<AiModuleId, AiModule>
     suiteName: string
-    suite: {
-      hybrid: { implementation: Cents; monthly: Cents; shares: Record<AiModuleId, Cents> }
-      subscription: { monthly: Cents; shares: Record<AiModuleId, Cents> }
-    }
-    /** Share of the monthly licence billed while a subscription module is in development, in percent. */
+    /** Both assistants together. Shares split the monthly price between them and sum to it. */
+    suite: { monthly: Cents; shares: Record<AiModuleId, Cents> }
+    /** Minimum commitment in months, counted from when each assistant is available to users. */
+    commitmentMonths: number
+    /** Says that AI model (API) usage is not part of the license. */
+    usageNote: string
+    /** Share of the monthly license billed while a module is in development, in percent. */
     developmentBillingPercent: number
   }
   measurement: string[]

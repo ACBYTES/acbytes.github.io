@@ -1,22 +1,23 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react"
-import { Copy, Link2, RotateCcw, Share2, Sparkles, Upload } from "lucide-react"
+import { CalendarClock, Copy, Info, Link2, RotateCcw, Share2, Sparkles, Upload } from "lucide-react"
 import { Container } from "@/components/shared/container"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { money, users } from "@/lib/proposals/money"
-import { defaultSelection, licensingLabel, quoteMaintenance, quoteProposal } from "@/lib/proposals/pricing"
+import { commitmentLabel, defaultSelection, quoteMaintenance, quoteProposal } from "@/lib/proposals/pricing"
 import { decodeErrorMessage, decodeSelection, encodeSelection, shareUrl, storageKey } from "@/lib/proposals/selection-code"
 import { summaryText } from "@/lib/proposals/summary-text"
 import type { AiModuleId, LicensingModel, ProposalConfig, ProposalSelection } from "@/lib/proposals/types"
 import { cn } from "@/lib/utils"
+import { AiUsageEstimator } from "./ai-usage-estimator"
 import { ChoiceGroup, Discounted, ProposalSection, Row, SavingsBadge, ToggleCard } from "./proposal-parts"
+import { AiVisual, MigrationVisual, ProjectsVisual, TodayVisual, UsersVisual } from "./proposal-visuals"
 
 const modelChoices = [
-  { value: "none", label: "None" },
-  { value: "hybrid", label: "Hybrid" },
-  { value: "subscription", label: "Subscription" },
+  { value: "none", label: "Not included" },
+  { value: "subscription", label: "Include" },
 ] as const satisfies ReadonlyArray<{ value: LicensingModel; label: string }>
 
 const AI_IDS: AiModuleId[] = ["navigationAssistant", "businessKnowledgeAssistant"]
@@ -42,7 +43,6 @@ export function ProposalExperience({ config }: { config: ProposalConfig }) {
   const [suitePromptOpen, setSuitePromptOpen] = useState(false)
   const [importValue, setImportValue] = useState("")
   const suitePromptShown = useRef(false)
-  const lastModel = useRef<Exclude<LicensingModel, "none">>("hybrid")
 
   const quote = useMemo(() => quoteProposal(config, selection), [config, selection])
   const today = useMemo(() => quoteMaintenance(config, config.current.activeUsers), [config])
@@ -85,7 +85,6 @@ export function ProposalExperience({ config }: { config: ProposalConfig }) {
   }, [])
 
   const chooseModule = (id: AiModuleId, model: LicensingModel) => {
-    if (model !== "none") lastModel.current = model
     const other = selection.ai[AI_IDS.find((x) => x !== id)!]
     update((d) => {
       d.ai[id] = model
@@ -97,7 +96,6 @@ export function ProposalExperience({ config }: { config: ProposalConfig }) {
   }
 
   const chooseSuite = (model: LicensingModel) => {
-    if (model !== "none") lastModel.current = model
     suitePromptShown.current = true
     update((d) => {
       d.ai.navigationAssistant = model
@@ -147,8 +145,13 @@ export function ProposalExperience({ config }: { config: ProposalConfig }) {
   }
 
   const { maintenance, migrations, ai } = quote
-  const suiteModel = ai.suiteModel
+  const suite = ai.suite
+  const halfOf = (monthly: number) => (monthly * config.ai.developmentBillingPercent) / 100
   const modules = config.ai.modules
+  const userStops = Array.from(
+    { length: (config.activeUsers.max - config.activeUsers.min) / config.activeUsers.step + 1 },
+    (_, i) => config.activeUsers.min + i * config.activeUsers.step,
+  )
 
   return (
     <>
@@ -157,7 +160,8 @@ export function ProposalExperience({ config }: { config: ProposalConfig }) {
         id="today"
         step={1}
         title="Your subscription today"
-        intro="Your monthly subscription covers two separate things: running and supporting your platform, and the licence for the ACBYTES administration software your team uses."
+        visual={<TodayVisual />}
+        intro="Your monthly subscription covers two separate things: running and supporting your platform, and the license for the ACBYTES administration software your team uses."
       >
         <div className="grid gap-4 md:grid-cols-[1fr_1fr_1.2fr]">
           <div className="rounded-2xl border border-rule p-6">
@@ -166,13 +170,14 @@ export function ProposalExperience({ config }: { config: ProposalConfig }) {
             <p className="text-slate">a month</p>
           </div>
           <div className="rounded-2xl border border-rule p-6">
-            <p className="text-slate">Administration software licence</p>
+            <p className="text-slate">Administration software license</p>
             <p className="mt-2 text-display-3 font-semibold">{money(config.current.adminSuite)}</p>
             <p className="text-slate">a month</p>
           </div>
           <div className="rounded-2xl bg-navy p-6 text-white">
             <p className="text-haze">Today, with about {users(config.current.activeUsers)} active users</p>
             <p className="mt-2 text-display-3 font-semibold">{money(config.current.maintenance + config.current.adminSuite)} a month</p>
+            <p className="text-sm text-haze">{config.beforeTaxLabel}</p>
             <p className="mt-3 text-haze">
               Standard maintenance for {users(config.current.activeUsers)} users is <s>{money(today.standard)}</s>. You pay{" "}
               {money(today.yours)}.
@@ -190,6 +195,13 @@ export function ProposalExperience({ config }: { config: ProposalConfig }) {
         step={2}
         title="Active-user pricing"
         tone="mist"
+        visual={
+          <UsersVisual
+            stops={userStops}
+            selected={selection.projectedActiveUsers}
+            caption={`Each ${users(config.activeUsers.step)} active users adds one step. Move the slider below to explore growth; today you have about ${users(config.current.activeUsers)}.`}
+          />
+        }
         intro={`Maintenance grows predictably with your organization: each 2,000 active users adds ${money(config.maintenance.client.minimum)}. Your first 2,000 users stay at ${money(config.maintenance.client.minimum)}, the minimum, until you reach ${users(config.maintenance.client.holdUntilUsers)}.`}
       >
         <div className="grid gap-8 lg:grid-cols-[1fr_1fr] lg:gap-12">
@@ -233,12 +245,12 @@ export function ProposalExperience({ config }: { config: ProposalConfig }) {
               label="Maintenance"
               value={<Discounted standard={maintenance.discount ? money(maintenance.standard) : undefined} yours={money(maintenance.yours)} suffix="/month" />}
             />
-            <Row label="Administration software licence" value={<span className="text-xl font-semibold">{money(config.adminSuite)}<span className="text-base font-normal text-slate">/month</span></span>} />
+            <Row label="Administration software license" value={<span className="text-xl font-semibold">{money(config.adminSuite)}<span className="text-base font-normal text-slate">/month</span></span>} />
             <Row
               label="Per active user"
               value={<Discounted standard={maintenance.discount ? money(maintenance.perUserStandard) : undefined} yours={money(maintenance.perUser)} suffix="/month" />}
             />
-            <Row label="Active-user pricing" value={<span className="text-display-3 font-semibold">{money(quote.platformMonthly)}<span className="text-base font-normal text-slate">/month</span></span>} strong />
+            <Row label={<>Active-user pricing<span className="block text-sm font-normal text-slate">{config.beforeTaxLabel}</span></>} value={<span className="text-display-3 font-semibold">{money(quote.platformMonthly)}<span className="text-base font-normal text-slate">/month</span></span>} strong />
             {maintenance.discount ? (
               <div className="mt-4">
                 <SavingsBadge>
@@ -255,7 +267,8 @@ export function ProposalExperience({ config }: { config: ProposalConfig }) {
         id="projects"
         step={3}
         title="One-time projects"
-        intro="Improvements to your platform, each priced on its own. Add either, both or neither."
+        visual={<ProjectsVisual />}
+        intro="Improvements to your platform, each priced on its own. Add either, both or neither. A monthly license starts once the improvement is available."
       >
         <div className="grid gap-6 md:grid-cols-2">
           {config.development.map((item) => (
@@ -264,13 +277,20 @@ export function ProposalExperience({ config }: { config: ProposalConfig }) {
               title={item.name}
               summary={item.summary}
               price={money(item.price)}
+              monthly={item.monthly ? money(item.monthly) : undefined}
               selected={selection.development[item.id]}
               onToggle={() => update((d) => void (d.development[item.id] = !d.development[item.id]))}
             />
           ))}
         </div>
         <p className="mt-6 text-right text-lg">
-          One-time projects: <strong>{money(quote.development)}</strong>
+          Projects: <strong>{money(quote.development)}</strong> upfront
+          {quote.developmentMonthly ? (
+            <>
+              {" + "}
+              <strong>{money(quote.developmentMonthly)}</strong>/month
+            </>
+          ) : null}
         </p>
       </ProposalSection>
 
@@ -280,7 +300,8 @@ export function ProposalExperience({ config }: { config: ProposalConfig }) {
         step={4}
         title="Administration software migrations"
         tone="mist"
-        intro={`Move desktop administration tools into your web administration platform. These are one-time fees; your ${money(config.adminSuite)} monthly licence doesn't change.`}
+        visual={<MigrationVisual />}
+        intro={`Move desktop administration tools into your web administration platform. These are one-time fees; your ${money(config.adminSuite)} monthly license doesn't change.`}
       >
         <div className="flex flex-col gap-4 rounded-2xl bg-navy p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-7">
           <div>
@@ -330,8 +351,20 @@ export function ProposalExperience({ config }: { config: ProposalConfig }) {
         id="ai"
         step={5}
         title="AI solutions"
+        visual={<AiVisual trainer={config.trainerName} />}
         intro="Two assistants built into your platform. One helps members find their way; the other puts your organization's knowledge to work. Each is available on its own, and together they cost less as the AI Suite."
       >
+        <p className="mb-6 flex gap-3 rounded-xl border border-cyan bg-cyan-tint px-5 py-4 font-medium">
+          <Info aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-cyan-ink" />
+          {config.ai.usageNote}
+        </p>
+        <p className="mb-6 -mt-3 flex gap-3 rounded-xl border border-rule bg-white px-5 py-4 font-medium">
+          <CalendarClock aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-cyan-ink" />
+          <span>
+            AI solutions are offered by subscription with no upfront fee, and have a minimum {config.ai.commitmentMonths}-month commitment, counted from
+            when each assistant is available to your users.
+          </span>
+        </p>
         <div className="grid gap-6 lg:grid-cols-2">
           {AI_IDS.map((id) => {
             const m = modules[id]
@@ -349,15 +382,16 @@ export function ProposalExperience({ config }: { config: ProposalConfig }) {
                   ))}
                 </ul>
                 <div className="mt-6 border-t border-rule pt-5">
-                  <ChoiceGroup name={id} legend={`Licensing for ${m.name}`} value={model} choices={[...modelChoices]} onChange={(v) => chooseModule(id, v)} />
+                  <ChoiceGroup name={id} legend={`Include the ${m.name}`} value={model} choices={[...modelChoices]} onChange={(v) => chooseModule(id, v)} />
                   <p className="mt-4 text-slate" aria-live="polite">
-                    {model === "none"
-                      ? "Choose a licensing model to see its price."
-                      : suiteModel
-                        ? `Included in the ${config.ai.suiteName} at suite pricing.`
-                        : model === "hybrid"
-                          ? `${money(m.hybrid.implementation)} as development starts, then ${money(m.hybrid.monthly)} a month once available.`
-                          : `${money((m.subscription.monthly * config.ai.developmentBillingPercent) / 100)} a month during development (about ${m.estimatedDevelopmentMonths} months), then ${money(m.subscription.monthly)} a month.`}
+                    {suite && model !== "none" ? (
+                      `Included in the ${config.ai.suiteName} at suite pricing.`
+                    ) : (
+                      <>
+                        <strong className="text-navy">{money(m.monthly)} a month</strong> once available. {money(halfOf(m.monthly))} a month during
+                        development (about {m.estimatedDevelopmentMonths} months). {commitmentLabel(config)}.
+                      </>
+                    )}
                   </p>
                 </div>
               </article>
@@ -365,27 +399,29 @@ export function ProposalExperience({ config }: { config: ProposalConfig }) {
           })}
         </div>
 
-        <article className={cn("mt-6 rounded-2xl p-6 sm:p-8", suiteModel ? "bg-navy text-white" : "border-2 border-dashed border-navy/30 bg-mist")}>
+        <article className={cn("mt-6 rounded-2xl p-6 sm:p-8", suite ? "bg-navy text-white" : "border-2 border-dashed border-navy/30 bg-mist")}>
           <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="max-w-xl">
               <p className="flex items-center gap-2 text-xl font-semibold">
                 <Sparkles aria-hidden="true" className="size-5 text-cyan" /> {config.ai.suiteName}: both assistants, discounted
               </p>
-              <p className={cn("mt-2", suiteModel ? "text-haze" : "text-slate")}>
-                Choose both assistants on the same licensing model and suite pricing applies automatically.
+              <p className={cn("mt-2", suite ? "text-haze" : "text-slate")}>
+                {money(config.ai.suite.monthly)} a month for both, instead of {money(AI_IDS.reduce((s, id) => s + modules[id].monthly, 0))}. Choose both
+                assistants and suite pricing applies automatically.
               </p>
             </div>
-            <ChoiceGroup name="suite" legend={`Licensing for the ${config.ai.suiteName}`} value={suiteModel ?? "none"} choices={[...modelChoices]} onChange={chooseSuite} tone={suiteModel ? "dark" : "light"} />
+            <ChoiceGroup name="suite" legend={`Include the ${config.ai.suiteName}`} value={suite ? "subscription" : "none"} choices={[...modelChoices]} onChange={chooseSuite} tone={suite ? "dark" : "light"} />
           </div>
-          {suiteModel && ai.savings ? (
+          {suite && ai.savings ? (
             <div className="mt-6 grid gap-4 border-t border-white/15 pt-6 sm:grid-cols-2">
               <p className="text-lg">
-                {suiteModel === "hybrid"
-                  ? `${money(config.ai.suite.hybrid.implementation)} as development starts, then ${money(config.ai.suite.hybrid.monthly)} a month once both are available.`
-                  : `${money(ai.charges.reduce((s, c) => s + c.developmentMonthly, 0))} a month while both are in development, then ${money(config.ai.suite.subscription.monthly)} a month.`}
+                {money(ai.charges.reduce((s, c) => s + c.developmentMonthly, 0))} a month while both are in development, then {money(config.ai.suite.monthly)} a
+                month. No upfront fee.
+                <span className="mt-2 block text-sm text-haze">
+                  {commitmentLabel(config)}, from when each assistant is available. AI model usage (API) costs are separate and not included.
+                </span>
               </p>
               <div className="flex flex-wrap items-start gap-2 sm:justify-end">
-                {ai.savings.implementation > 0 ? <SavingsBadge>Save {money(ai.savings.implementation)} up front</SavingsBadge> : null}
                 <SavingsBadge>
                   Save {money(ai.savings.monthly)} a month ({money(ai.savings.annual)} a year)
                 </SavingsBadge>
@@ -394,59 +430,44 @@ export function ProposalExperience({ config }: { config: ProposalConfig }) {
           ) : null}
         </article>
 
-        {ai.mixedModels ? (
-          <p role="status" className="mt-4 rounded-lg bg-cyan-tint px-4 py-3 font-semibold">
-            You chose different licensing models. Choose the same model for both to get {config.ai.suiteName} pricing.
-          </p>
-        ) : null}
+        <AiUsageEstimator projectedUsers={selection.projectedActiveUsers} />
 
         <details className="mt-6 rounded-2xl border border-rule bg-white p-6">
-          <summary className="cursor-pointer font-semibold">Compare the two licensing models</summary>
-          <div className="mt-5 grid gap-6 md:grid-cols-2">
-            <div>
-              <h3 className="font-semibold">Hybrid licensing</h3>
-              <p className="mt-2 text-slate">
-                You contribute to implementation with a one-time payment, charged as development starts, and pay a lower monthly licence from the day the
-                module is available. Suited to organizations that prefer a larger first investment and lower ongoing costs.
-              </p>
-            </div>
-            <div>
-              <h3 className="font-semibold">Subscription-based development</h3>
-              <p className="mt-2 text-slate">
-                No lump-sum fee. While a module is being built you pay {config.ai.developmentBillingPercent}% of its monthly licence, and the full licence once
-                it is available. It spreads the investment over time instead of paying up front.
-              </p>
-            </div>
-          </div>
+          <summary className="cursor-pointer font-semibold">How AI billing works</summary>
+          <p className="mt-4 max-w-3xl text-slate">
+            There is no upfront or setup fee. While an assistant is being built you pay {config.ai.developmentBillingPercent}% of its monthly license, and the
+            full license once it is available to your users. The {config.ai.commitmentMonths}-month minimum commitment starts when each assistant becomes
+            available.
+          </p>
           <div className="mt-6 overflow-x-auto">
-            <table className="w-full min-w-[34rem] text-left text-sm">
+            <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-rule">
                   <th className="py-2 pr-4 font-semibold"></th>
-                  <th className="py-2 pr-4 font-semibold">Hybrid: once</th>
-                  <th className="py-2 pr-4 font-semibold">Hybrid: monthly</th>
-                  <th className="py-2 font-semibold">Subscription: monthly</th>
+                  <th className="py-2 pr-4 font-semibold">During development</th>
+                  <th className="py-2 font-semibold">Once available</th>
                 </tr>
               </thead>
               <tbody className="tabular-nums">
                 {AI_IDS.map((id) => (
                   <tr key={id} className="border-b border-rule">
                     <th className="py-2 pr-4 font-medium">{modules[id].name}</th>
-                    <td className="py-2 pr-4">{money(modules[id].hybrid.implementation)}</td>
-                    <td className="py-2 pr-4">{money(modules[id].hybrid.monthly)}</td>
-                    <td className="py-2">{money(modules[id].subscription.monthly)}</td>
+                    <td className="py-2 pr-4">{money(halfOf(modules[id].monthly))}/month</td>
+                    <td className="py-2">{money(modules[id].monthly)}/month</td>
                   </tr>
                 ))}
                 <tr>
                   <th className="py-2 pr-4 font-semibold">{config.ai.suiteName}</th>
-                  <td className="py-2 pr-4 font-semibold">{money(config.ai.suite.hybrid.implementation)}</td>
-                  <td className="py-2 pr-4 font-semibold">{money(config.ai.suite.hybrid.monthly)}</td>
-                  <td className="py-2 font-semibold">{money(config.ai.suite.subscription.monthly)}</td>
+                  <td className="py-2 pr-4 font-semibold">{money(halfOf(config.ai.suite.monthly))}/month</td>
+                  <td className="py-2 font-semibold">{money(config.ai.suite.monthly)}/month</td>
                 </tr>
               </tbody>
             </table>
           </div>
-          <p className="mt-4 text-sm text-slate">Development times are estimates and depend on finalized requirements.</p>
+          <p className="mt-4 text-sm text-slate">
+            Development times are estimates and depend on finalized requirements. With the Suite, each assistant&apos;s development rate applies until it
+            launches, so the amount changes in stages.
+          </p>
         </details>
       </ProposalSection>
 
@@ -457,22 +478,34 @@ export function ProposalExperience({ config }: { config: ProposalConfig }) {
             <h3 className="text-xl font-semibold">By deliverable</h3>
             <dl className="mt-4" aria-live="polite">
               <Row label={`Active-user pricing (${users(selection.projectedActiveUsers)} users)`} value={`${money(quote.platformMonthly)}/month`} />
-              <Row label="One-time projects" value={quote.development ? `${money(quote.development)} once` : "None"} />
+              <Row
+                label="One-time projects"
+                value={
+                  quote.development
+                    ? `${money(quote.development)} once${quote.developmentMonthly ? ` + ${money(quote.developmentMonthly)}/month` : ""}`
+                    : "None"
+                }
+              />
               <Row
                 label={migrations.packageApplied ? config.migrations.packageName : "Migrations"}
                 value={migrations.total ? `${money(migrations.total)} once` : "None"}
               />
               <Row
-                label={suiteModel ? `${config.ai.suiteName}, ${licensingLabel[suiteModel].toLowerCase()}` : "AI solutions"}
-                value={
-                  ai.charges.length
-                    ? [ai.implementation ? `${money(ai.implementation)} once` : null, `${money(ai.liveMonthly)}/month once live`].filter(Boolean).join(", ")
-                    : "None"
-                }
+                label={suite ? config.ai.suiteName : "AI solutions"}
+                value={ai.charges.length ? `${money(ai.liveMonthly)}/month once live` : "None"}
               />
+              {ai.charges.length ? (
+                <p className="pt-1 text-sm text-slate">
+                  Subscription with no upfront fee. {commitmentLabel(config)}, from when each assistant is available. AI model usage (API) costs are
+                  separate and not included above.
+                </p>
+              ) : null}
             </dl>
           </div>
           <div className="rounded-2xl bg-navy p-6 text-white sm:p-8">
+            <p className="mb-5 rounded-lg bg-white/10 px-3 py-2 text-sm text-haze">
+              All totals are <strong className="text-white">{config.beforeTaxLabel}</strong>, which are added on top.
+            </p>
             <dl className="space-y-5">
               <div>
                 <dt className="text-haze">One-time investment</dt>
@@ -504,7 +537,6 @@ export function ProposalExperience({ config }: { config: ProposalConfig }) {
                 <ul className="mt-2 space-y-1 text-haze">
                   {maintenance.discount ? <li>Active-user discount: {money(maintenance.discount)} a month</li> : null}
                   {migrations.savings ? <li>Migration package: {money(migrations.savings)} once</li> : null}
-                  {ai.savings && ai.savings.implementation > 0 ? <li>AI Suite: {money(ai.savings.implementation)} once</li> : null}
                   {ai.savings ? (
                     <li>
                       AI Suite: {money(ai.savings.monthly)} a month ({money(ai.savings.annual)} a year)
@@ -595,6 +627,7 @@ export function ProposalExperience({ config }: { config: ProposalConfig }) {
           <p>
             Monthly once live <strong className="tabular-nums text-cyan">{money(quote.liveMonthly)}</strong>
           </p>
+          <p className="w-full text-xs text-haze sm:w-auto">{config.beforeTaxLabel}</p>
           <a href="#summary" className="hidden font-semibold underline decoration-cyan underline-offset-4 sm:inline">
             See summary
           </a>
@@ -607,7 +640,8 @@ export function ProposalExperience({ config }: { config: ProposalConfig }) {
             <Sparkles aria-hidden="true" className="size-6 text-cyan-ink" /> Save with the {config.ai.suiteName}
           </DialogTitle>
           <DialogDescription className="text-base leading-relaxed text-slate">
-            Choose both assistants on the same licensing model and you get {config.ai.suiteName} discounts automatically.
+            Add the other assistant and pay {money(config.ai.suite.monthly)} a month for both instead of{" "}
+            {money(AI_IDS.reduce((s, id) => s + modules[id].monthly, 0))}. Suite pricing applies automatically.
           </DialogDescription>
           <div className="mt-2 flex flex-wrap gap-3">
             <Button
@@ -615,7 +649,7 @@ export function ProposalExperience({ config }: { config: ProposalConfig }) {
               variant="brand"
               size="xl"
               onClick={() => {
-                chooseSuite(lastModel.current)
+                chooseSuite("subscription")
                 setSuitePromptOpen(false)
               }}
             >

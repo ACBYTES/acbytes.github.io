@@ -9,7 +9,7 @@ export const CODE_PREFIX = "ACB-P1."
 export const MAX_INPUT_LENGTH = 600
 const SCHEMA_VERSION = 1
 
-const MODELS: LicensingModel[] = ["none", "hybrid", "subscription"]
+const MODELS: LicensingModel[] = ["none", "subscription"]
 
 interface Compact {
   v: number
